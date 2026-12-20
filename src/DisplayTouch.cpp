@@ -14,6 +14,8 @@ uint16_t pixels[320 * 20];
 uint32_t tick() { return static_cast<uint32_t>(millis()); }
 
 void flush(lv_display_t* display, const lv_area_t* area, uint8_t* data) {
+    // LVGL produces native RGB565; TFT_eSPI swaps its bytes for SPI.
+    // With LV_DRAW_BUF_STRIDE_ALIGN=1 each partial-render row is tightly packed.
     tft.startWrite();
     tft.setAddrWindow(area->x1, area->y1, area->x2 - area->x1 + 1, area->y2 - area->y1 + 1);
     tft.pushColors(reinterpret_cast<uint16_t*>(data),
@@ -30,6 +32,21 @@ void readTouch(lv_indev_t*, lv_indev_data_t* data) {
     data->state = LV_INDEV_STATE_PRESSED;
 }
 }
+#ifdef DISPLAY_DIAGNOSTIC
+void drawNativeDisplayDiagnostic() {
+    tft.fillScreen(TFT_BLACK);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setTextSize(2);
+    tft.drawString("TFT DIRECT", 4, 4);
+    tft.drawString("TL", 4, 28);
+    tft.drawRightString("TR", 315, 28, 2);
+    tft.drawString("BL", 4, 208);
+    tft.drawRightString("BR", 315, 208, 2);
+    tft.fillRect(10, 65, 95, 95, TFT_RED);
+    tft.fillRect(112, 65, 95, 95, TFT_GREEN);
+    tft.fillRect(214, 65, 95, 95, TFT_BLUE);
+}
+#endif
 void initDisplayTouch() {
     tft.init();
     tft.setRotation(1);
@@ -41,6 +58,7 @@ void initDisplayTouch() {
     lv_init();
     lv_tick_set_cb(tick);
     lv_display_t* display = lv_display_create(320, 240);
+    lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
     lv_theme_t* theme = lv_theme_default_init(display, lv_palette_main(LV_PALETTE_BLUE),
                                               lv_palette_main(LV_PALETTE_ORANGE), true,
                                               &lv_font_montserrat_14);

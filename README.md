@@ -14,6 +14,31 @@ and platform are pinned in `platformio.ini`. Display is landscape 320x240; touch
 raw endpoints are in `src/DisplayTouch.cpp`. Adjust these for the physical panel;
 check all four corners with motor power disconnected.
 
+### Corrupted display or uncertain panel
+
+The board's display controller cannot be identified reliably from a photo or the
+CYD name alone. Some variants use ST7789 instead of ILI9341; a wrong controller
+can cause mirrored, banded or partial output. The original ILI9341 application
+remains `pio run -e cyd`. The alternative ST7789 application is
+`pio run -e cyd-st7789`; it uses the common CYD2USB BGR/inversion configuration
+from the [community setup](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/Examples/Basics/8-Buttons/platformio.ini).
+It is a candidate, not confirmation of this board's controller.
+
+With motor power disconnected and the external safety chain open, build and
+install `diagnostic-ili9341` or `diagnostic-st7789` using the respective
+`pio run -e diagnostic-ili9341 -t upload` or
+`pio run -e diagnostic-st7789 -t upload` command. These display-only programs
+do not initialize the motion controller and refuse to build with the wiring lock
+disabled. The first eight seconds show a direct TFT pattern, followed by the
+same red/green/blue blocks rendered via LVGL; an alternating square checks partial
+updates. Both should show readable corner labels, correct colors and no bands.
+If the direct pattern is bad, investigate controller selection, supply, wiring,
+and display integrity first; if only LVGL is bad, the display integration needs
+further investigation. A clean static test alone does not establish pulse timing,
+touch calibration, machine safety, or real-world motion responsiveness. Select the
+matching application environment only after checking the actual board, then verify
+touch on all four corners and the main UI. Neither diagnostic was hardware tested.
+
 The default build locks out motion (`BOARD_WIRING_VERIFIED=0`). Only after checking
 the exact board, driver circuitry and safety chain, set `-D BOARD_WIRING_VERIFIED=1`
 in `platformio.ini` and rebuild. This flag is an operator assertion, not detection
