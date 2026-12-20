@@ -1,0 +1,113 @@
+#include "MainScreen.h"
+#include "BoardPins.h"
+#include "NumericKeypad.h"
+#include "SettingsScreen.h"
+#include <Arduino.h>
+#include <math.h>
+
+namespace {
+MainScreen* screen;
+lv_obj_t* button(lv_obj_t* parent, const char* text, int x, int y, int w, int h,
+                 lv_event_cb_t callback, int id) {
+    lv_obj_t* b = lv_button_create(parent);
+    lv_obj_set_pos(b, x, y);
+    lv_obj_set_size(b, w, h);
+    lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, reinterpret_cast<void*>(id));
+    lv_obj_t* label = lv_label_create(b);
+    lv_label_set_text(label, text);
+    lv_obj_center(label);
+    return b;
+}
+void settingsClosed(void* p) { static_cast<MainScreen*>(p)->update(); }
+}
+void MainScreen::begin(Settings& s, SettingsStore& store, GearIndexer& i, MotionController& m) {
+    screen = this; settings_ = &s; store_ = &store; indexer_ = &i; motion_ = &m;
+    lv_obj_t* root = lv_screen_active();
+    lv_obj_set_style_bg_color(root, lv_color_hex(0x10151e), 0);
+    lv_obj_set_style_text_color(root, lv_color_hex(0xe8effa), 0);
+    lv_obj_t* title = lv_label_create(root);
+    lv_label_set_text(title, "Gear Indexer");
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
+    lv_obj_set_pos(title, 8, 4);
+    status_ = lv_label_create(root); lv_obj_set_pos(status_, 180, 8);
+    controls_[0] = button(root, "Mode", 5, 33, 75, 38, action, 0);
+    controls_[1] = button(root, "Edit", 85, 33, 60, 38, action, 1);
+    value_ = lv_label_create(root); lv_obj_set_pos(value_, 155, 43);
+    position_ = lv_label_create(root); lv_obj_set_pos(position_, 8, 79);
+    increment_ = lv_label_create(root); lv_obj_set_pos(increment_, 8, 102);
+    controls_[2] = button(root, "BACK", 5, 128, 150, 51, action, 2);
+    controls_[3] = button(root, "FORWARD", 165, 128, 150, 51, action, 3);
+    controls_[4] = button(root, "ZERO", 5, 187, 95, 44, action, 4);
+    controls_[5] = button(root, "Settings", 106, 187, 104, 44, action, 5);
+    button(root, "STOP", 216, 187, 99, 44, action, 6);
+    refresh();
+}
+void MainScreen::save() {
+    if (!store_->save(*settings_)) { fault_ = true; Serial.println("FAULT: settings save failed"); }
+}
+void MainScreen::action(lv_event_t* e) {
+    int id = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
+    MainScreen& s = *screen;
+    if (id == 6) {
+        if (s.motion_->moving()) {
+            s.motion_->stop(); s.indexer_->invalidate(); s.fault_ = true;
+            Serial.println("FAULT: software stop; reference lost");
+        }
+    } else if (s.motion_->moving()) return;
+    else if (id == 0) { s.settings_->degrees = !s.settings_->degrees; s.indexer_->rebase(); s.save(); }
+    else if (id == 1) {
+        const Settings& st = *s.settings_;
+        NumericKeypad::open(st.degrees ? "Degrees" : "Divisions", st.degrees ? st.increment : st.divisions,
+                            !st.degrees, st.degrees ? 0.000001 : 1,
+                            st.degrees ? 360 : 1000000, edited, &s);
+    } else if (id == 2 || id == 3) {
+        int32_t target;
+        if (s.fault_ || !s.indexer_->target(*s.settings_, id == 2 ? -1 : 1, target, s.pendingAngle_) ||
+            !s.motion_->move(target, *s.settings_)) {
+            s.fault_ = true; Serial.println("FAULT: move rejected");
+        }
+    } else if (id == 4) {
+        s.motion_->zero(); s.indexer_->zero(); s.fault_ = false;
+        Serial.println("Logical zero set (not homed)");
+    } else if (id == 5) {
+        SettingsScreen::open(*s.settings_, *s.store_, *s.indexer_, *s.motion_, settingsClosed, &s);
+    }
+    s.refresh();
+}
+void MainScreen::edited(double value, void* context) {
+    MainScreen& s = *static_cast<MainScreen*>(context);
+    if (s.settings_->degrees) s.settings_->increment = value;
+    else s.settings_->divisions = static_cast<uint32_t>(value);
+    s.indexer_->rebase();
+    s.save(); s.refresh();
+}
+void MainScreen::completed() {
+    if (indexer_->referenced()) indexer_->complete(pendingAngle_);
+    SettingsScreen::motionComplete();
+    refresh();
+}
+void MainScreen::update() { refresh(); }
+void MainScreen::refresh() {
+    const Settings& s = *settings_;
+    const char* status = motion_->moving() ? "Moving" :
+        fault_ ? "Fault" : !BOARD_WIRING_VERIFIED ? "Wiring locked" :
+        !s.calibrated ? "Not calibrated" : !indexer_->referenced() ? "Set ZERO" : "Ready";
+    lv_label_set_text(status_, status);
+    char text[100];
+    snprintf(text, sizeof(text), s.degrees ? "Deg: %.6g" : "Divisions: %.0f",
+             s.degrees ? s.increment : static_cast<double>(s.divisions));
+    lv_label_set_text(value_, text);
+    double normalized = fmod(indexer_->angle(), 360.0);
+    if (normalized < 0) normalized += 360;
+    long long index = indexer_->index() % s.divisions;
+    if (index < 0) index += s.divisions;
+    if (s.degrees) snprintf(text, sizeof(text), "Position: %.4f deg", normalized);
+    else snprintf(text, sizeof(text), "Index: %lld   %.4f deg", index, normalized);
+    lv_label_set_text(position_, text);
+    snprintf(text, sizeof(text), "Increment: %.6g deg", s.degrees ? s.increment : 360.0 / s.divisions);
+    lv_label_set_text(increment_, text);
+    for (auto* control : controls_) {
+        if (motion_->moving()) lv_obj_add_state(control, LV_STATE_DISABLED);
+        else lv_obj_remove_state(control, LV_STATE_DISABLED);
+    }
+}

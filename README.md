@@ -1,1 +1,84 @@
-# WoodGearIndex
+# Gear Indexer
+
+ESP32-2432S028R touchscreen dividing-head controller. This is open-loop software:
+it cannot detect missed steps, coupling slip, a disconnected driver, or an emergency
+stop. **Not hardware validated. Do not connect a machine until the board revision,
+driver interface, pulse timing, travel limits, and independent safety circuit have
+been verified.** See [Wiring](WIRING.md).
+
+## Build and configure
+
+Install PlatformIO Core or the VS Code PlatformIO extension. Run `pio run` and
+`pio run -t upload`; use `pio device monitor -b 115200` for diagnostics. Libraries
+and platform are pinned in `platformio.ini`. Display is landscape 320x240; touch
+raw endpoints are in `src/DisplayTouch.cpp`. Adjust these for the physical panel;
+check all four corners with motor power disconnected.
+
+The default build locks out motion (`BOARD_WIRING_VERIFIED=0`). Only after checking
+the exact board, driver circuitry and safety chain, set `-D BOARD_WIRING_VERIFIED=1`
+in `platformio.ini` and rebuild. This flag is an operator assertion, not detection
+of board revision or a safety interlock. GPIOs 27 and 22 are **candidates**, not
+validated for an unspecified revision.
+
+Host-side motion arithmetic checks can be run with a C++17 compiler:
+`g++ -std=c++17 -I include tests/indexer_tests.cpp src/GearIndexer.cpp src/SettingsValidation.cpp -o indexer_tests`
+followed by `./indexer_tests` (or `indexer_tests.exe` on Windows). These checks
+do not test the screen, NVS hardware, pulse timing, or the physical machine.
+The mocked motion-control tests use
+`g++ -std=c++17 -DBOARD_WIRING_VERIFIED=1 -I tests/mocks -I include tests/motion_tests.cpp src/MotionController.cpp src/SettingsValidation.cpp -o motion_tests`.
+Mocked persistence tests use `g++ -std=c++17 -I tests/mocks -I include tests/settings_tests.cpp src/Settings.cpp src/SettingsValidation.cpp -o settings_tests`.
+
+## Operation
+
+On each boot the position is unknown even if calibration is saved. After establishing
+a safe physical reference, press ZERO: this sets a logical zero and does not home
+or move the machine. Select Divisions or Degrees, edit the value, and tap BACK or
+FORWARD once. Commands are rejected while moving. Settings changes are staged until
+Save; Cancel discards them. Enter effective STEP pulses per degree based on actual
+motor/driver/mechanical measurements, not assumed motor parameters. Changing steps
+per degree, backlash, or inversion requires another ZERO. Direction inversion
+changes the physical DIR signal, not the meaning of the controls.
+
+The Settings screen's Test - and Test + buttons each command 50 pulses at the
+draft speed and acceleration, even before calibration. They invalidate the
+reference; set ZERO again after testing. Test movement is subject to the same
+wiring lock and requires the independent external safety chain.
+
+In division mode, the zero-based index is relative to the most recently established
+mode/value segment. Changing mode, division count, or degree increment preserves
+the existing signed angular position; the next move starts a new segment. The
+absolute commanded motor target is rounded, not an increment added repeatedly.
+A full revolution changes the absolute motor target by the steps for 360 degrees,
+returning to the same *angular* position, not to the original unwrapped step count.
+The displayed angle is normalized to [0, 360). Mode, calibration and motion
+parameters are stored in NVS on confirmed edits; position never is.
+
+Backlash is the estimated angular slack converted to pulses on a commanded
+direction reversal. These extra motor pulses do not change logical position. This
+assumes a simple reversible drive with consistent slack and cannot compensate
+unknown load-dependent effects; after ZERO the initial slack direction is unknown.
+Start with backlash zero and measure carefully.
+
+STOP immediately ceases software step generation and invalidates the logical
+reference. It is not a controlled deceleration and is **not an emergency stop**.
+Disconnect and independently disable motion hardware using a safety-rated physical
+emergency stop designed for the machine. Restore and re-reference only after
+inspection. Software faults also require ZERO before further indexing.
+
+## Safe first power-up
+
+1. Disconnect motor power and leave the physical safety chain open. Verify the
+   exact board's pin continuity and electrical interface, with an oscilloscope or
+   logic analyzer as appropriate.
+2. Power the CYD separately, verify touch alignment, configuration limits and that
+   motion is locked; confirm a reboot requires ZERO.
+3. After the interface and independent E-stop have been tested, assert the wiring
+   flag, use low speed and acceleration, and test unloaded motor motion with no
+   cutting tool or workpiece nearby. Check polarity, pulse width, travel and E-stop.
+4. Calibrate using independently measured spindle rotation, save the effective
+   steps/degree, set ZERO again, and check several division cycles before use.
+
+Loop-serviced step generation shares CPU time with display updates. Actual pulse
+rates and jitter depend on the display and workload; the configured speed is a
+maximum, not a real-time guarantee. This controller has no validated homing switch,
+encoder, driver-enable output, closed-loop feedback, or automatic calibration.
