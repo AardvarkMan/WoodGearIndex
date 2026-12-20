@@ -1,7 +1,7 @@
 #include "MainScreen.h"
 #include "BoardPins.h"
 #include "NumericKeypad.h"
-#include "SettingsScreen.h"
+#include "CalibrationScreen.h"
 #include <Arduino.h>
 #include <math.h>
 
@@ -70,7 +70,7 @@ void MainScreen::action(lv_event_t* e) {
         s.motion_->zero(); s.indexer_->zero(); s.fault_ = false;
         Serial.println("Logical zero set (not homed)");
     } else if (id == 5) {
-        SettingsScreen::open(*s.settings_, *s.store_, *s.indexer_, *s.motion_, settingsClosed, &s);
+        CalibrationScreen::open(*s.settings_, *s.store_, *s.indexer_, *s.motion_, settingsClosed, &s);
     }
     s.refresh();
 }
