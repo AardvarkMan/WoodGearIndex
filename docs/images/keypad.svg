@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240" role="img" aria-labelledby="title desc">
+  <title id="title">Simulated degree numeric keypad</title>
+  <desc id="desc">A numeric keypad showing Degrees with a prefilled value of 1, digit keys, backspace, clear, decimal, cancel and OK.</desc>
+  <rect width="320" height="240" fill="#171b22"/>
+  <g font-family="Arial, sans-serif" font-size="14" fill="#e8effa">
+    <text x="8" y="24">Degrees</text>
+    <rect x="129" y="4" width="180" height="34" rx="4" fill="#283443"/>
+    <text x="138" y="26">1</text>
+  </g>
+  <g fill="#31577e">
+    <rect x="4" y="59" width="74" height="38" rx="4"/><rect x="82" y="59" width="74" height="38" rx="4"/><rect x="160" y="59" width="74" height="38" rx="4"/><rect x="238" y="59" width="74" height="38" rx="4"/>
+    <rect x="4" y="101" width="74" height="38" rx="4"/><rect x="82" y="101" width="74" height="38" rx="4"/><rect x="160" y="101" width="74" height="38" rx="4"/><rect x="238" y="101" width="74" height="38" rx="4"/>
+    <rect x="4" y="143" width="74" height="38" rx="4"/><rect x="82" y="143" width="74" height="38" rx="4"/><rect x="160" y="143" width="74" height="38" rx="4"/><rect x="238" y="143" width="74" height="38" rx="4"/>
+    <rect x="4" y="185" width="100" height="38" rx="4"/><rect x="108" y="185" width="100" height="38" rx="4"/><rect x="212" y="185" width="100" height="38" rx="4"/>
+  </g>
+  <g fill="#e8effa" font-family="Arial, sans-serif" font-size="16" text-anchor="middle">
+    <text x="41" y="83">7</text><text x="119" y="83">8</text><text x="197" y="83">9</text><text x="275" y="83">⌫</text>
+    <text x="41" y="125">4</text><text x="119" y="125">5</text><text x="197" y="125">6</text><text x="275" y="125">C</text>
+    <text x="41" y="167">1</text><text x="119" y="167">2</text><text x="197" y="167">3</text><text x="275" y="167">.</text>
+    <text x="54" y="209">Cancel</text><text x="158" y="209">0</text><text x="262" y="209">OK</text>
+  </g>
+</svg>

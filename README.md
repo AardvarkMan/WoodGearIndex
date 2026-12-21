@@ -1,5 +1,7 @@
 # Gear Indexer
 
+[User guide with simulated screens](docs/user-guide.md)
+
 ESP32-2432S028R touchscreen dividing-head controller. This is open-loop software:
 it cannot detect missed steps, coupling slip, a disconnected driver, or an emergency
 stop. **Not hardware validated. Do not connect a machine until the board revision,

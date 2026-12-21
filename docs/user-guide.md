@@ -1,0 +1,154 @@
+# Gear Indexer user guide
+
+[Getting started](#getting-started) · [Main screen](#main-screen) ·
+[Keypad](#numeric-keypad) · [Settings and calibration](#settings-and-calibration) ·
+[Status](#status-and-troubleshooting)
+
+> **Safety:** Motion is locked in the default build. The driver, wiring, pulse
+> timing, mechanical system and independent emergency-stop circuit have not been
+> verified. Do not connect or operate a machine until a qualified person has
+> assessed and verified the complete installation. The software STOP is **not**
+> an emergency stop; a physical emergency stop must independently disable motion
+> hardware. See [Wiring and safety](../WIRING.md).
+
+The images below are **simulated illustrations**, not photographs or evidence of
+hardware operation. Their values and appearance are examples; actual text size,
+colors and position may vary.
+
+## Getting started
+
+1. Keep motor power disconnected and the external safety chain open. Power the
+   display/controller from its appropriate separate supply.
+2. Check that the display is readable and touch responds where expected. If not,
+   consult [display troubleshooting](../README.md#corrupted-display-or-uncertain-panel).
+3. The controller loads saved settings, but **does not restore a verified spindle
+   position**. The first-time defaults are Divisions 32, degree increment 1,
+   steps/degree 0 (uncalibrated), backlash 0, speed 400 steps/s and acceleration
+   200 steps/s².
+4. Once a safe physical reference is established, tap **ZERO** to set the current
+   *logical* position to zero. ZERO does not move the spindle, find a switch, or
+   verify its position. It cannot unlock the default build.
+
+The following describes the intended interface after the installation and safety
+system are independently verified. **Motor operation has not been hardware-tested.**
+Do not treat these instructions as authorization to bypass the wiring lock.
+
+## Main screen
+
+![Simulated main screen showing 32 divisions and the wiring-locked status](images/main-screen.svg)
+
+*Simulated main screen; the example shows the default wiring lock.*
+
+| Control or display | Purpose |
+|---|---|
+| **Mode** | Toggle between Divisions and Degrees. |
+| **Edit** | Open the keypad for the current mode's value. |
+| **Divisions** / **Deg** | The selected division count or degree increment. |
+| **Index** / **Position** | Zero-based index in Divisions mode, plus angle; Degrees mode shows angle only. Angle is normalized to 0–360 degrees. |
+| **Increment** | The angular change requested per button press. |
+| **BACK** / **FORWARD** | Request one increment in the chosen direction. Locked, uncalibrated, unreferenced, faulted or already-moving controllers cannot accept an indexing move. |
+| **ZERO** | Set the present logical position to zero while stationary; not a physical home. |
+| **Settings** | Open calibration and motion settings. |
+| **STOP** | Stop step generation during motion and invalidate the reference. It is not a controlled stop or an emergency stop. |
+
+### Select a division or angle
+
+Tap **Mode** until the desired mode is shown, then tap **Edit**. For 32
+divisions the displayed increment is 11.25 degrees. In Degrees mode enter a
+positive increment, such as 0.5 degrees. See [Numeric keypad](#numeric-keypad).
+
+Changing mode or editing a value preserves the signed logical angle. It starts a
+new index segment at the current position; in Divisions mode the displayed
+zero-based index is relative to that segment. A complete division cycle returns
+to the same angular position after one revolution, not the same unwrapped motor
+step count.
+
+### Request a move
+
+Only after the complete machine and independent safety chain have been verified,
+calibration is valid, a reference is set, and motion is enabled by the responsible
+installer: tap **BACK** or **FORWARD** once, then wait for **Moving** to end before
+the next command. Conflicting controls are disabled during a move. The displayed
+position changes after commanded step output completes; it is not feedback from
+the spindle.
+
+If software **STOP** is used during a move, inspect the machine, resolve the
+cause and establish the reference again before any further operation. **ZERO**
+clears the software fault indication; it does not repair hardware or confirm
+that a fault has been resolved.
+
+## Numeric keypad
+
+![Simulated decimal numeric keypad with a prefilled degree value](images/keypad.svg)
+
+*Simulated keypad in Degrees mode. The decimal key is blank for integer divisions.*
+
+The current value is prefilled. Tap **C** to clear it, enter the new value and
+tap **OK**. The backspace key removes a character; **Cancel** retains the old
+value. If the screen says “Enter a valid value in range,” correct the entry and
+try again. Empty or invalid entries are not accepted.
+
+| Field | Accepted range |
+|---|---|
+| Divisions | Whole numbers 1–1,000,000 |
+| Degrees per move | 0.000001–360 degrees |
+| Steps/degree | 0.001–1,000,000 pulses per degree |
+| Backlash | 0–10 degrees |
+| Speed | 1–1,000 steps per second |
+| Acceleration | 1–10,000 steps per second² |
+
+Mode and main-screen value edits are saved when confirmed. In Settings, keypad
+edits remain **drafts** until the screen's **Save** button is pressed.
+
+## Settings and calibration
+
+![Simulated calibration and settings screen with default values](images/settings-screen.svg)
+
+*Simulated settings screen with example default values; test motion remains locked.*
+
+Tap **Settings** on the main screen. Tap a value to edit it; **Direction** toggles
+between normal and inverted. **Save** validates and stores the settings;
+**Cancel** discards the drafts. An error on the screen means the save did not
+complete successfully.
+
+- **Steps/deg** is the measured effective driver STEP pulses per degree of
+  spindle rotation, including the actual drive and gearing. No motor step count,
+  microstepping or gear ratio is assumed. The first-time value 0 is not valid
+  calibration. There is no guided calibration wizard; obtain a measured value
+  using an independently safe, verified procedure and enter it here.
+- **Backlash** is a degree estimate used for extra motor pulses on a commanded
+  reversal, without adding them to the logical angle. It is not feedback and
+  cannot guarantee accurate compensation. Start at zero.
+- **Speed** and **Accel** are pulse-rate and acceleration limits, not guarantees
+  of achieved timing. **Direction** reverses the physical direction signal.
+- **Test -** and **Test +** request 50 pulses in either direction at the draft
+  speed and acceleration, even without calibration. They are blocked by the
+  default wiring lock. If motion is enabled after independent verification, they
+  require a clear machine and invalidate the logical reference; set ZERO again.
+  Settings-screen **STOP** stops an active test in software.
+
+Saving changes to steps/degree, backlash or direction invalidates the logical
+reference. Establish a safe physical reference and press **ZERO** again before
+indexing. Settings are retained across power cycles, but position is not.
+
+## Status and troubleshooting
+
+| Status | Meaning / action |
+|---|---|
+| **Wiring locked** | Default build prevents movement; it does not prove that the wiring or safety chain is correct. |
+| **Not calibrated** | Enter a valid measured steps/degree value and save. This may be hidden by the higher-priority wiring-locked status. |
+| **Set ZERO** | The logical reference is invalid; establish a safe physical reference and tap ZERO. |
+| **Ready** | Software prerequisites are met; this is not confirmation of physical position or machine safety. |
+| **Moving** | A move is being serviced; wait for completion. |
+| **Fault** | A command or save was rejected, or software STOP was used. Inspect the cause; serial diagnostics can provide details. |
+
+Only one status is shown at a time: **Moving**, then **Fault**, then **Wiring
+locked**, then **Not calibrated**, then **Set ZERO**, then **Ready**. A rejected
+move can show Fault even when the underlying reason is the wiring lock. ZERO
+clears that indication but does not remove the lock.
+
+The system is open-loop: missed steps, slipping couplings, loss of driver power,
+and an external emergency stop can make the displayed position wrong. An
+emergency stop is not monitored by the controller. After any such event, inspect
+the machine and re-establish the physical reference before setting ZERO again.
+There is no validated homing switch, encoder or automatic calibration.
