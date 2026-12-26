@@ -1,4 +1,5 @@
 #include "MotionController.h"
+#include "BoardPins.h"
 #include <Arduino.h>
 #include <assert.h>
 
@@ -9,9 +10,15 @@ int main() {
     s.calibrated = true;
     MotionController motor;
     assert(!AccelStepper::constructorEnable);
+    assert(outputCount == 0 && writeCount == 0 && pinEventCount == 0);
     motor.begin(s);
     assert(!motor.moving());
     assert(outputCount == 2 && writeCount == 2 && highWriteCount == 0);
+    assert(pinEventCount == 4);
+    assert(!pinEvents[0].mode && pinEvents[0].pin == BoardPins::Step && pinEvents[0].value == LOW);
+    assert(pinEvents[1].mode && pinEvents[1].pin == BoardPins::Step && pinEvents[1].value == OUTPUT);
+    assert(!pinEvents[2].mode && pinEvents[2].pin == BoardPins::Dir && pinEvents[2].value == LOW);
+    assert(pinEvents[3].mode && pinEvents[3].pin == BoardPins::Dir && pinEvents[3].value == OUTPUT);
     assert(AccelStepper::moveCalls == 0 && AccelStepper::runCalls == 0);
     assert(!motor.service());
     assert(AccelStepper::runCalls == 0);

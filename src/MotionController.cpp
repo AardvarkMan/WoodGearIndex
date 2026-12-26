@@ -4,7 +4,8 @@
 #include <limits.h>
 #include <math.h>
 
-MotionController::MotionController() : motor_(AccelStepper::DRIVER, BoardPins::Step, BoardPins::Dir, false) {}
+// The two unused DRIVER pins precede the constructor's output-enable argument.
+MotionController::MotionController() : motor_(AccelStepper::DRIVER, BoardPins::Step, BoardPins::Dir, 0, 0, false) {}
 void MotionController::begin(const Settings& s) {
     if (BOARD_WIRING_VERIFIED) {
         digitalWrite(BoardPins::Step, LOW);

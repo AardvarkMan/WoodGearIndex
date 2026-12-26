@@ -52,7 +52,9 @@ external circuit and independent safety chain. For an actual A4988, ENABLE is
 active-low (high disables the outputs); verify the actual module and circuit.
 Do not assume software STOP, startup, reset, or completion disables motor torque.
 Hold the driver disabled independently during power-up and reset; STEP/DIR pin
-levels before firmware initialization are not controlled by this software.
+levels before firmware initialization are not controlled by this software. The
+firmware defers GPIO configuration until setup; the locked build leaves those
+pins unconfigured by the motion controller. This is not electrical isolation.
 
 Host-side motion arithmetic checks can be run with a C++17 compiler:
 `g++ -std=c++17 -I include tests/indexer_tests.cpp src/GearIndexer.cpp src/SettingsValidation.cpp -o indexer_tests`
@@ -61,6 +63,10 @@ do not test the screen, NVS hardware, pulse timing, or the physical machine.
 The mocked motion-control tests use
 `g++ -std=c++17 -DBOARD_WIRING_VERIFIED=1 -I tests/mocks -I include tests/motion_tests.cpp src/MotionController.cpp src/SettingsValidation.cpp -o motion_tests`.
 Mocked persistence tests use `g++ -std=c++17 -I tests/mocks -I include tests/settings_tests.cpp src/Settings.cpp src/SettingsValidation.cpp -o settings_tests`.
+`tests/accelstepper_integration_tests.cpp` also exercises the actual pinned
+AccelStepper 1.64 library against simulated Arduino pins, in both locked and
+enabled configurations. These host checks cannot verify reset-time electrical
+levels or real pulse timing.
 
 ## Operation
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <Arduino.h>
 #include <stdint.h>
 
 class AccelStepper {
@@ -9,7 +10,19 @@ public:
     inline static int moveCalls = 0;
     inline static int runCalls = 0;
     inline static bool constructorEnable = true;
-    AccelStepper(int, int, int, bool enable) { constructorEnable = enable; }
+    AccelStepper(uint8_t interface = 4, uint8_t pin1 = 2, uint8_t pin2 = 3,
+                 uint8_t pin3 = 4, uint8_t pin4 = 5, bool enable = true) {
+        constructorEnable = enable;
+        if (enable && interface) {
+            pinMode(pin1, OUTPUT);
+            pinMode(pin2, OUTPUT);
+            if (interface == 3 || interface == 6) pinMode(pin3, OUTPUT);
+            if (interface == 4 || interface == 8) {
+                pinMode(pin3, OUTPUT);
+                pinMode(pin4, OUTPUT);
+            }
+        }
+    }
     void setMinPulseWidth(unsigned int) {}
     void setMaxSpeed(float) {}
     void setAcceleration(float) {}

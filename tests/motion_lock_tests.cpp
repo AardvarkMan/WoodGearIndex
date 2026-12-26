@@ -7,6 +7,8 @@ int main() {
     settings.stepsPerDegree = 10;
     settings.calibrated = true;
     MotionController motor;
+    assert(!AccelStepper::constructorEnable);
+    assert(outputCount == 0 && writeCount == 0);
     motor.begin(settings);
     assert(!AccelStepper::constructorEnable);
     assert(outputCount == 0 && writeCount == 0);
