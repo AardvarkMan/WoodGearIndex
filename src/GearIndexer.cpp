@@ -4,8 +4,14 @@
 
 void GearIndexer::zero() { angle_ = 0; anchor_ = 0; count_ = 0; increment_ = 0; divisions_ = 0; referenced_ = true; }
 void GearIndexer::rebase() { anchor_ = angle_; count_ = 0; increment_ = 0; }
+GearIndexer::Readiness GearIndexer::readiness(const Settings& s) const {
+    if (!s.valid()) return Readiness::InvalidSettings;
+    if (!s.calibrated) return Readiness::NotCalibrated;
+    if (!referenced_) return Readiness::NotReferenced;
+    return Readiness::Ready;
+}
 bool GearIndexer::target(const Settings& s, int dir, int32_t& steps, double& angle) {
-    if (!referenced_ || !s.valid() || !s.calibrated || (dir != -1 && dir != 1)) return false;
+    if (readiness(s) != Readiness::Ready || (dir != -1 && dir != 1)) return false;
     double increment = s.degrees ? s.increment : 360.0 / s.divisions;
     if (degrees_ != s.degrees || increment_ != increment || divisions_ != s.divisions) {
         anchor_ = angle_;

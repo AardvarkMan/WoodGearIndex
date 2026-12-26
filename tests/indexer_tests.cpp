@@ -17,11 +17,19 @@ int main() {
     GearIndexer gear;
     int32_t steps;
     double angle;
+    assert(gear.readiness(s) == GearIndexer::Readiness::NotCalibrated);
     assert(!gear.target(s, 1, steps, angle));
+    gear.zero();
+    assert(gear.readiness(s) == GearIndexer::Readiness::NotCalibrated);
+    assert(!gear.target(s, -1, steps, angle));
     s.stepsPerDegree = 123.456;
     s.calibrated = true;
     assert(s.valid());
+    gear.invalidate();
+    assert(gear.readiness(s) == GearIndexer::Readiness::NotReferenced);
+    assert(!gear.target(s, 1, steps, angle));
     gear.zero();
+    assert(gear.readiness(s) == GearIndexer::Readiness::Ready);
     assert(move(gear, s, 1) == std::llround(11.25 * s.stepsPerDegree));
     assert(move(gear, s, -1) == 0);
     s.divisions = 127;
@@ -48,6 +56,7 @@ int main() {
     gear.zero();
     s.increment = std::numeric_limits<double>::quiet_NaN();
     assert(!s.valid());
+    assert(gear.readiness(s) == GearIndexer::Readiness::InvalidSettings);
     s.increment = 1; s.stepsPerDegree = 0;
     assert(!s.valid());
     return 0;

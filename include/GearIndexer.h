@@ -4,8 +4,10 @@
 
 class GearIndexer {
 public:
+    enum class Readiness { Ready, InvalidSettings, NotCalibrated, NotReferenced };
     void zero();
     void rebase();
+    Readiness readiness(const Settings& settings) const;
     bool target(const Settings& settings, int direction, int32_t& steps, double& angle);
     void complete(double angle);
     double angle() const { return angle_; }

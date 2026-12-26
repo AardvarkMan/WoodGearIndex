@@ -61,6 +61,12 @@ void MainScreen::action(lv_event_t* e) {
                             !st.degrees, st.degrees ? 0.000001 : 1,
                             st.degrees ? 360 : 1000000, edited, &s);
     } else if (id == 2 || id == 3) {
+        if (!s.fault_ && (!BOARD_WIRING_VERIFIED ||
+                          s.indexer_->readiness(*s.settings_) != GearIndexer::Readiness::Ready)) {
+            Serial.println("Move rejected: check status for wiring, calibration or ZERO");
+            s.refresh();
+            return;
+        }
         int32_t target;
         if (s.fault_ || !s.indexer_->target(*s.settings_, id == 2 ? -1 : 1, target, s.pendingAngle_) ||
             !s.motion_->move(target, *s.settings_)) {
@@ -89,9 +95,12 @@ void MainScreen::completed() {
 void MainScreen::update() { refresh(); }
 void MainScreen::refresh() {
     const Settings& s = *settings_;
+    GearIndexer::Readiness readiness = indexer_->readiness(s);
     const char* status = motion_->moving() ? "Moving" :
         fault_ ? "Fault" : !BOARD_WIRING_VERIFIED ? "Wiring locked" :
-        !s.calibrated ? "Not calibrated" : !indexer_->referenced() ? "Set ZERO" : "Ready";
+        readiness == GearIndexer::Readiness::InvalidSettings ? "Invalid settings" :
+        readiness == GearIndexer::Readiness::NotCalibrated ? "Not calibrated" :
+        readiness == GearIndexer::Readiness::NotReferenced ? "Set ZERO" : "Ready";
     lv_label_set_text(status_, status);
     char text[100];
     snprintf(text, sizeof(text), s.degrees ? "Deg: %.6g" : "Divisions: %.0f",

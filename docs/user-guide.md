@@ -141,6 +141,7 @@ indexing. Settings are retained across power cycles, but position is not.
 | Status | Meaning / action |
 |---|---|
 | **Wiring locked** | A locked build prevents software movement; it does not prove that the wiring or safety chain is correct. The ST7789 application is not locked. |
+| **Invalid settings** | Settings are invalid; inspect them before using motion. |
 | **Not calibrated** | Enter a valid measured steps/degree value and save. This may be hidden by the higher-priority wiring-locked status. |
 | **Set ZERO** | The logical reference is invalid; establish a safe physical reference and tap ZERO. |
 | **Ready** | Software prerequisites are met; this is not confirmation of physical position or machine safety. |
@@ -148,9 +149,10 @@ indexing. Settings are retained across power cycles, but position is not.
 | **Fault** | A command or save was rejected, or software STOP was used. Inspect the cause; serial diagnostics can provide details. |
 
 Only one status is shown at a time: **Moving**, then **Fault**, then **Wiring
-locked**, then **Not calibrated**, then **Set ZERO**, then **Ready**. A rejected
-move can show Fault even when the underlying reason is the wiring lock. ZERO
-clears that indication but does not remove the lock.
+locked**, then **Invalid settings**, **Not calibrated**, **Set ZERO**, and
+**Ready**. A move requested before calibration, ZERO, or with a locked build
+leaves the prerequisite status visible. An existing Fault still requires
+investigation; ZERO clears that indication but does not remove the lock.
 
 The system is open-loop: missed steps, slipping couplings, loss of driver power,
 and an external emergency stop can make the displayed position wrong. An
