@@ -41,11 +41,18 @@ touch calibration, machine safety, or real-world motion responsiveness. Select t
 matching application environment only after checking the actual board, then verify
 touch on all four corners and the main UI. Neither diagnostic was hardware tested.
 
-The default build locks out motion (`BOARD_WIRING_VERIFIED=0`). Only after checking
-the exact board, driver circuitry and safety chain, set `-D BOARD_WIRING_VERIFIED=1`
-in `platformio.ini` and rebuild. This flag is an operator assertion, not detection
-of board revision or a safety interlock. GPIOs 27 and 22 are **candidates**, not
-validated for an unspecified revision.
+The `cyd-st7789` application build enables STEP/DIR output on GPIO27/GPIO22 for
+the user's requested motor test. The default `cyd` build and both diagnostics
+remain locked. The flag is not board detection or a safety interlock. The user
+has checked the wiring and voltages, but the firmware cannot verify them and
+motor motion has not been hardware-tested by this project.
+
+There is **no firmware-controlled driver ENABLE pin**: it must be handled by the
+external circuit and independent safety chain. For an actual A4988, ENABLE is
+active-low (high disables the outputs); verify the actual module and circuit.
+Do not assume software STOP, startup, reset, or completion disables motor torque.
+Hold the driver disabled independently during power-up and reset; STEP/DIR pin
+levels before firmware initialization are not controlled by this software.
 
 Host-side motion arithmetic checks can be run with a C++17 compiler:
 `g++ -std=c++17 -I include tests/indexer_tests.cpp src/GearIndexer.cpp src/SettingsValidation.cpp -o indexer_tests`
@@ -69,7 +76,9 @@ changes the physical DIR signal, not the meaning of the controls.
 The Settings screen's Test - and Test + buttons each command 50 pulses at the
 draft speed and acceleration, even before calibration. They invalidate the
 reference; set ZERO again after testing. Test movement is subject to the same
-wiring lock and requires the independent external safety chain.
+wiring lock on builds where it is enabled and requires the independent external
+safety chain. In `cyd-st7789`, either test button can command motion even before
+calibration; do not press either until the test area and safety chain are ready.
 
 In division mode, the zero-based index is relative to the most recently established
 mode/value segment. Changing mode, division count, or degree increment preserves
@@ -97,11 +106,13 @@ inspection. Software faults also require ZERO before further indexing.
 1. Disconnect motor power and leave the physical safety chain open. Verify the
    exact board's pin continuity and electrical interface, with an oscilloscope or
    logic analyzer as appropriate.
-2. Power the CYD separately, verify touch alignment, configuration limits and that
-   motion is locked; confirm a reboot requires ZERO.
-3. After the interface and independent E-stop have been tested, assert the wiring
-   flag, use low speed and acceleration, and test unloaded motor motion with no
-   cutting tool or workpiece nearby. Check polarity, pulse width, travel and E-stop.
+2. With the driver independently disabled, power the CYD separately and verify
+   touch alignment and configuration limits; confirm a reboot requires ZERO.
+3. After the interface and independent E-stop have been tested, use low speed and
+   acceleration and test unloaded motor motion with no cutting tool or workpiece
+   nearby. Check polarity, pulse width, travel and E-stop. No automatic movement
+   is intentionally commanded at startup, but the driver must remain disabled
+   externally through startup and reset.
 4. Calibrate using independently measured spindle rotation, save the effective
    steps/degree, set ZERO again, and check several division cycles before use.
 

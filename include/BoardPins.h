@@ -1,7 +1,8 @@
 #pragma once
 
 // Candidate pins only: verify continuity and connected peripherals on the actual board.
-// The build deliberately refuses to energize motion until explicitly acknowledged.
+// The ST7789 application enables STEP/DIR for the user's wired motor test.
+// This does not control driver ENABLE or constitute a hardware safety interlock.
 #ifndef BOARD_WIRING_VERIFIED
 #define BOARD_WIRING_VERIFIED 0
 #endif

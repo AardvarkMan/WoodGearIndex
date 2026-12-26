@@ -35,6 +35,16 @@ STEP high time are compatible with the selected driver; DIR setup/hold and
 measured pulse timing must be checked for that driver. Avoid GPIO boot-time pulses
 by ensuring the independent external enable remains disabled through startup.
 
+The ST7789 application now enables STEP/DIR for the requested test, but it does
+not wire or drive ENABLE. For an actual A4988, ENABLE is active-low: logic high
+disables the output FETs and logic low permits them to operate. Confirm the
+actual driver/module, signal voltage, and independent disable circuit before
+use; do not connect ENABLE to an assumed CYD pin. The A4988 translator can
+still respond to STEP while outputs are disabled, so do not treat ENABLE as
+position feedback or software STOP. See the [A4988 datasheet](https://www.pololu.com/file/0J450/a4988-datasheet.pdf).
+External hardware must keep the driver disabled during boot/reset and provide
+the independent emergency-stop function. Software STOP does not disable torque.
+
 Power motor and driver from their rated separate supply. Power the CYD from a
 regulated compatible supply; never power the motor from an ESP32 pin. Provide a
 signal reference/ground only as required by the chosen isolated or non-isolated

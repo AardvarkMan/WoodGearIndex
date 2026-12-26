@@ -4,12 +4,16 @@
 [Keypad](#numeric-keypad) · [Settings and calibration](#settings-and-calibration) ·
 [Status](#status-and-troubleshooting)
 
-> **Safety:** Motion is locked in the default build. The driver, wiring, pulse
-> timing, mechanical system and independent emergency-stop circuit have not been
-> verified. Do not connect or operate a machine until a qualified person has
+> **Safety:** The `cyd-st7789` application enables STEP/DIR for the requested
+> motor test; the `cyd` application and diagnostics remain locked. The user
+> reports checking wiring and voltages, but motor operation, pulse timing, the
+> mechanical system and independent emergency-stop circuit remain unverified.
+> Do not operate a machine until a qualified person has
 > assessed and verified the complete installation. The software STOP is **not**
 > an emergency stop; a physical emergency stop must independently disable motion
-> hardware. See [Wiring and safety](../WIRING.md).
+> hardware. The firmware does not control driver ENABLE or disable motor torque.
+> For an actual A4988, ENABLE is active-low and must be managed externally.
+> See [Wiring and safety](../WIRING.md).
 
 The images below are **simulated illustrations**, not photographs or evidence of
 hardware operation. Their values and appearance are examples; actual text size,
@@ -27,17 +31,18 @@ colors and position may vary.
    200 steps/s².
 4. Once a safe physical reference is established, tap **ZERO** to set the current
    *logical* position to zero. ZERO does not move the spindle, find a switch, or
-   verify its position. It cannot unlock the default build.
+   verify its position. It cannot unlock a locked build.
 
 The following describes the intended interface after the installation and safety
 system are independently verified. **Motor operation has not been hardware-tested.**
-Do not treat these instructions as authorization to bypass the wiring lock.
+The enabled ST7789 build can produce STEP pulses following explicit test or
+index commands, but cannot independently verify wiring or driver ENABLE.
 
 ## Main screen
 
 ![Simulated main screen showing 32 divisions and the wiring-locked status](images/main-screen.svg)
 
-*Simulated main screen; the example shows the default wiring lock.*
+*Simulated main screen; the example shows a locked build, not the enabled ST7789 build.*
 
 | Control or display | Purpose |
 |---|---|
@@ -104,7 +109,7 @@ edits remain **drafts** until the screen's **Save** button is pressed.
 
 ![Simulated calibration and settings screen with default values](images/settings-screen.svg)
 
-*Simulated settings screen with example default values; test motion remains locked.*
+*Simulated settings screen with example default values. Test motion is enabled in the ST7789 application.*
 
 Tap **Settings** on the main screen. Tap a value to edit it; **Direction** toggles
 between normal and inverted. **Save** validates and stores the settings;
@@ -122,9 +127,9 @@ complete successfully.
 - **Speed** and **Accel** are pulse-rate and acceleration limits, not guarantees
   of achieved timing. **Direction** reverses the physical direction signal.
 - **Test -** and **Test +** request 50 pulses in either direction at the draft
-  speed and acceleration, even without calibration. They are blocked by the
-  default wiring lock. If motion is enabled after independent verification, they
-  require a clear machine and invalidate the logical reference; set ZERO again.
+  speed and acceleration, even without calibration. They are blocked in locked
+  builds but enabled in the ST7789 application. They require a clear machine
+  and invalidate the logical reference; set ZERO again.
   Settings-screen **STOP** stops an active test in software.
 
 Saving changes to steps/degree, backlash or direction invalidates the logical
@@ -135,7 +140,7 @@ indexing. Settings are retained across power cycles, but position is not.
 
 | Status | Meaning / action |
 |---|---|
-| **Wiring locked** | Default build prevents movement; it does not prove that the wiring or safety chain is correct. |
+| **Wiring locked** | A locked build prevents software movement; it does not prove that the wiring or safety chain is correct. The ST7789 application is not locked. |
 | **Not calibrated** | Enter a valid measured steps/degree value and save. This may be hidden by the higher-priority wiring-locked status. |
 | **Set ZERO** | The logical reference is invalid; establish a safe physical reference and tap ZERO. |
 | **Ready** | Software prerequisites are met; this is not confirmation of physical position or machine safety. |
