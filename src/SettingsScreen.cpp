@@ -9,8 +9,9 @@ Settings draft;
 SettingsStore* storage;
 GearIndexer* indexer;
 MotionController* motion;
-void (*closeCallback)(void*);
+void (*closeCallback)(void*, bool);
 void* closeContext;
+bool testStopped;
 lv_obj_t* panel;
 lv_obj_t* labels[5];
 lv_obj_t* controls[9];
@@ -31,9 +32,9 @@ void setMoving(bool moving) {
 }
 }
 void SettingsScreen::open(Settings& settings, SettingsStore& store, GearIndexer& gear,
-                          MotionController& controller, void (*closed)(void*), void* context) {
+                          MotionController& controller, void (*closed)(void*, bool), void* context) {
     live = &settings; draft = settings; storage = &store; indexer = &gear; motion = &controller;
-    closeCallback = closed; closeContext = context;
+    closeCallback = closed; closeContext = context; testStopped = false;
     panel = lv_obj_create(lv_screen_active());
     lv_obj_set_size(panel, 320, 240); lv_obj_center(panel);
     lv_obj_set_style_pad_all(panel, 2, 0);
@@ -52,7 +53,7 @@ void SettingsScreen::open(Settings& settings, SettingsStore& store, GearIndexer&
     addButton("Save", 108, 180, 98, 40, 6, event);
     addButton("STOP", 212, 180, 98, 40, 9, event);
     warning = lv_label_create(panel); lv_obj_set_pos(warning, 3, 137);
-    lv_label_set_text(warning, "Calibration changes require ZERO");
+    lv_label_set_text(warning, "Calibration resets rel position");
     refresh();
 }
 void SettingsScreen::refresh() {
@@ -68,8 +69,10 @@ void SettingsScreen::event(lv_event_t* e) {
     if (id == 9) {
         if (motion->moving()) {
             motion->stop();
-            indexer->invalidate();
-            lv_label_set_text(warning, "Stopped; reference lost");
+            motion->resetRelative();
+            indexer->resetRelative();
+            testStopped = true;
+            lv_label_set_text(warning, "Stopped; exit and ACK");
             setMoving(false);
         }
         return;
@@ -80,11 +83,14 @@ void SettingsScreen::event(lv_event_t* e) {
     if (id == 2) NumericKeypad::open("Speed steps/s", draft.speed, false, 1, 1000, edited, reinterpret_cast<void*>(2));
     if (id == 3) NumericKeypad::open("Accel steps/s2", draft.acceleration, false, 1, 10000, edited, reinterpret_cast<void*>(3));
     if (id == 4) { draft.invert = !draft.invert; refresh(); }
-    if (id == 5) { lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext); }
+    if (id == 5) { lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext, testStopped); }
     if (id == 7 || id == 8) {
+        if (testStopped) {
+            lv_label_set_text(warning, "Stopped; exit and ACK");
+            return;
+        }
         if (motion->testMove(id == 7 ? -1 : 1, draft)) {
-            indexer->invalidate();
-            lv_label_set_text(warning, "Testing 50 pulses; ZERO required");
+            lv_label_set_text(warning, "Testing 50 pulses");
             setMoving(true);
         } else lv_label_set_text(warning, "Test rejected; check wiring lock");
     }
@@ -100,16 +106,20 @@ void SettingsScreen::event(lv_event_t* e) {
                        draft.backlash != live->backlash || draft.invert != live->invert ||
                        draft.calibrated != live->calibrated;
         *live = draft;
-        if (changed) indexer->invalidate();
-        lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext);
+        if (changed) { motion->resetRelative(); indexer->resetRelative(); }
+        lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext, testStopped);
         Serial.println("Settings saved");
     }
 }
-void SettingsScreen::motionComplete() {
+bool SettingsScreen::motionComplete() {
     if (panel) {
-        lv_label_set_text(warning, "Test finished; ZERO required");
+        motion->resetRelative();
+        indexer->resetRelative();
+        lv_label_set_text(warning, "Test done; rel position reset");
         setMoving(false);
+        return true;
     }
+    return false;
 }
 void SettingsScreen::edited(double value, void* context) {
     int id = static_cast<int>(reinterpret_cast<intptr_t>(context));

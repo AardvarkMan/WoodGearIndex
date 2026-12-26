@@ -64,18 +64,20 @@ Mocked persistence tests use `g++ -std=c++17 -I tests/mocks -I include tests/set
 
 ## Operation
 
-On each boot the position is unknown even if calibration is saved. After establishing
-a safe physical reference, press ZERO: this sets a logical zero and does not home
-or move the machine. Select Divisions or Degrees, edit the value, and tap BACK or
-FORWARD once. Commands are rejected while moving. Settings changes are staged until
+On each boot the physical position is unknown even if calibration is saved. The
+controller uses a fresh, arbitrary relative origin for the session; it does not
+home, measure or verify spindle position. Once calibrated, select Divisions or
+Degrees, edit the value, and tap BACK or FORWARD once. Commands are rejected
+while moving. Settings changes are staged until
 Save; Cancel discards them. Enter effective STEP pulses per degree based on actual
 motor/driver/mechanical measurements, not assumed motor parameters. Changing steps
-per degree, backlash, or inversion requires another ZERO. Direction inversion
-changes the physical DIR signal, not the meaning of the controls.
+per degree, backlash, or inversion resets the relative position, without moving
+the motor. Direction inversion changes the physical DIR signal, not the meaning
+of the controls.
 
 The Settings screen's Test - and Test + buttons each command 50 pulses at the
-draft speed and acceleration, even before calibration. They invalidate the
-reference; set ZERO again after testing. Test movement is subject to the same
+draft speed and acceleration, even before calibration. After the test, the
+relative position is reset. Test movement is subject to the same
 wiring lock on builds where it is enabled and requires the independent external
 safety chain. In `cyd-st7789`, either test button can command motion even before
 calibration; do not press either until the test area and safety chain are ready.
@@ -92,14 +94,15 @@ parameters are stored in NVS on confirmed edits; position never is.
 Backlash is the estimated angular slack converted to pulses on a commanded
 direction reversal. These extra motor pulses do not change logical position. This
 assumes a simple reversible drive with consistent slack and cannot compensate
-unknown load-dependent effects; after ZERO the initial slack direction is unknown.
+unknown load-dependent effects; after a relative reset the initial slack direction is unknown.
 Start with backlash zero and measure carefully.
 
-STOP immediately ceases software step generation and invalidates the logical
-reference. It is not a controlled deceleration and is **not an emergency stop**.
+STOP immediately ceases software step generation; the relative position becomes
+uncertain. It is not a controlled deceleration and is **not an emergency stop**.
 Disconnect and independently disable motion hardware using a safety-rated physical
-emergency stop designed for the machine. Restore and re-reference only after
-inspection. Software faults also require ZERO before further indexing.
+emergency stop designed for the machine. After inspection and resolving the cause,
+press ACK to acknowledge a software fault and reset the relative position.
+ACK does not home or confirm the physical position.
 
 ## Safe first power-up
 
@@ -107,14 +110,14 @@ inspection. Software faults also require ZERO before further indexing.
    exact board's pin continuity and electrical interface, with an oscilloscope or
    logic analyzer as appropriate.
 2. With the driver independently disabled, power the CYD separately and verify
-   touch alignment and configuration limits; confirm a reboot requires ZERO.
+   touch alignment and configuration limits. A reboot starts a new relative origin.
 3. After the interface and independent E-stop have been tested, use low speed and
    acceleration and test unloaded motor motion with no cutting tool or workpiece
    nearby. Check polarity, pulse width, travel and E-stop. No automatic movement
    is intentionally commanded at startup, but the driver must remain disabled
    externally through startup and reset.
 4. Calibrate using independently measured spindle rotation, save the effective
-   steps/degree, set ZERO again, and check several division cycles before use.
+   steps/degree, and check several division cycles before use.
 
 Loop-serviced step generation shares CPU time with display updates. Actual pulse
 rates and jitter depend on the display and workload; the configured speed is a

@@ -29,9 +29,9 @@ colors and position may vary.
    position**. The first-time defaults are Divisions 32, degree increment 1,
    steps/degree 0 (uncalibrated), backlash 0, speed 400 steps/s and acceleration
    200 steps/s².
-4. Once a safe physical reference is established, tap **ZERO** to set the current
-   *logical* position to zero. ZERO does not move the spindle, find a switch, or
-   verify its position. It cannot unlock a locked build.
+4. Once motion settings are valid, the controller accepts explicit indexing
+   commands without a separate zero action. It starts with an arbitrary relative
+   position; it does not home or determine the physical spindle position.
 
 The following describes the intended interface after the installation and safety
 system are independently verified. **Motor operation has not been hardware-tested.**
@@ -49,12 +49,12 @@ index commands, but cannot independently verify wiring or driver ENABLE.
 | **Mode** | Toggle between Divisions and Degrees. |
 | **Edit** | Open the keypad for the current mode's value. |
 | **Divisions** / **Deg** | The selected division count or degree increment. |
-| **Index** / **Position** | Zero-based index in Divisions mode, plus angle; Degrees mode shows angle only. Angle is normalized to 0–360 degrees. |
+| **Index** / **Rel** | Zero-based index in Divisions mode, plus relative angle; Degrees mode shows relative angle only. Angle is normalized to 0–360 degrees and is not an absolute physical position. |
 | **Increment** | The angular change requested per button press. |
-| **BACK** / **FORWARD** | Request one increment in the chosen direction. Locked, uncalibrated, unreferenced, faulted or already-moving controllers cannot accept an indexing move. |
-| **ZERO** | Set the present logical position to zero while stationary; not a physical home. |
+| **BACK** / **FORWARD** | Request one increment in the chosen direction. Locked, uncalibrated, faulted or already-moving controllers cannot accept an indexing move. |
+| **ACK** | After inspecting and resolving a displayed fault, acknowledge it and reset the relative counter. This does not home or move the machine. |
 | **Settings** | Open calibration and motion settings. |
-| **STOP** | Stop step generation during motion and invalidate the reference. It is not a controlled stop or an emergency stop. |
+| **STOP** | Stop step generation during motion. The relative position becomes uncertain; this is not a controlled stop or an emergency stop. |
 
 ### Select a division or angle
 
@@ -71,16 +71,16 @@ step count.
 ### Request a move
 
 Only after the complete machine and independent safety chain have been verified,
-calibration is valid, a reference is set, and motion is enabled by the responsible
+calibration is valid and motion is enabled by the responsible
 installer: tap **BACK** or **FORWARD** once, then wait for **Moving** to end before
 the next command. Conflicting controls are disabled during a move. The displayed
 position changes after commanded step output completes; it is not feedback from
 the spindle.
 
 If software **STOP** is used during a move, inspect the machine, resolve the
-cause and establish the reference again before any further operation. **ZERO**
-clears the software fault indication; it does not repair hardware or confirm
-that a fault has been resolved.
+cause before any further operation. **ACK** clears the software fault indication
+and starts a new relative counter; it does not repair hardware or confirm that
+a fault has been resolved.
 
 ## Numeric keypad
 
@@ -128,13 +128,13 @@ complete successfully.
   of achieved timing. **Direction** reverses the physical direction signal.
 - **Test -** and **Test +** request 50 pulses in either direction at the draft
   speed and acceleration, even without calibration. They are blocked in locked
-  builds but enabled in the ST7789 application. They require a clear machine
-  and invalidate the logical reference; set ZERO again.
+  builds but enabled in the ST7789 application. They require a clear machine;
+  after a completed test the relative counter is reset.
   Settings-screen **STOP** stops an active test in software.
 
-Saving changes to steps/degree, backlash or direction invalidates the logical
-reference. Establish a safe physical reference and press **ZERO** again before
-indexing. Settings are retained across power cycles, but position is not.
+Saving changes to steps/degree, backlash or direction resets the relative
+counter without moving the motor. Settings are retained across power cycles,
+but position is not.
 
 ## Status and troubleshooting
 
@@ -143,19 +143,21 @@ indexing. Settings are retained across power cycles, but position is not.
 | **Wiring locked** | A locked build prevents software movement; it does not prove that the wiring or safety chain is correct. The ST7789 application is not locked. |
 | **Invalid settings** | Settings are invalid; inspect them before using motion. |
 | **Not calibrated** | Enter a valid measured steps/degree value and save. This may be hidden by the higher-priority wiring-locked status. |
-| **Set ZERO** | The logical reference is invalid; establish a safe physical reference and tap ZERO. |
 | **Ready** | Software prerequisites are met; this is not confirmation of physical position or machine safety. |
 | **Moving** | A move is being serviced; wait for completion. |
-| **Fault** | A command or save was rejected, or software STOP was used. Inspect the cause; serial diagnostics can provide details. |
+| **Stopped: ACK** | Software STOP interrupted a move. Inspect and resolve the cause before acknowledging. |
+| **Save failed** | Settings could not be saved. Check storage before acknowledging. |
+| **Target limit** | The requested angle or absolute step target exceeds numerical limits. |
+| **Motion limit** | The requested motor target or distance cannot be represented safely. |
 
-Only one status is shown at a time: **Moving**, then **Fault**, then **Wiring
-locked**, then **Invalid settings**, **Not calibrated**, **Set ZERO**, and
-**Ready**. A move requested before calibration, ZERO, or with a locked build
-leaves the prerequisite status visible. An existing Fault still requires
-investigation; ZERO clears that indication but does not remove the lock.
+Only one status is shown at a time: **Moving**, then the latched fault reason,
+then **Wiring locked**, **Invalid settings**, **Not calibrated**, and **Ready**.
+A move requested before calibration or with a locked build leaves the prerequisite
+status visible. A latched fault still requires investigation; **ACK** clears it
+and resets the relative counter but does not remove the lock.
 
 The system is open-loop: missed steps, slipping couplings, loss of driver power,
 and an external emergency stop can make the displayed position wrong. An
 emergency stop is not monitored by the controller. After any such event, inspect
-the machine and re-establish the physical reference before setting ZERO again.
+the machine and establish a safe physical starting position before further motion.
 There is no validated homing switch, encoder or automatic calibration.

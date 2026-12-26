@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240" role="img" aria-labelledby="title desc">
   <title id="title">Simulated Gear Indexer main screen</title>
-  <desc id="desc">The main screen shows Divisions 32, index zero, increment 11.25 degrees and wiring locked, with mode, edit, motion, zero, settings and stop controls.</desc>
+  <desc id="desc">The main screen shows Divisions 32, relative index zero, increment 11.25 degrees and wiring locked, with mode, edit, motion, acknowledge, settings and stop controls.</desc>
   <rect width="320" height="240" fill="#10151e"/>
   <g fill="#e8effa" font-family="Arial, sans-serif">
     <text x="8" y="21" font-size="20" font-weight="bold">Gear Indexer</text>
@@ -19,11 +19,11 @@
     <text x="42" y="56" text-anchor="middle">Mode</text>
     <text x="115" y="56" text-anchor="middle">Edit</text>
     <text x="155" y="56">Divisions: 32</text>
-    <text x="8" y="92">Index: 0   0.0000 deg</text>
+    <text x="8" y="92">Index: 0  Rel: 0.0000 deg</text>
     <text x="8" y="115">Increment: 11.25 deg</text>
     <text x="80" y="158" text-anchor="middle">BACK</text>
     <text x="240" y="158" text-anchor="middle">FORWARD</text>
-    <text x="52" y="214" text-anchor="middle">ZERO</text>
+    <text x="52" y="214" text-anchor="middle">ACK</text>
     <text x="158" y="214" text-anchor="middle">Settings</text>
     <text x="265" y="214" text-anchor="middle">STOP</text>
   </g>

@@ -28,7 +28,7 @@ int main() {
     assert(motor.move(100, s));
     assert(AccelStepper::inverted);
     assert(motor.service());
-    motor.zero();
+    motor.resetRelative();
     s.calibrated = false;
     assert(!motor.move(100, s));
     assert(motor.testMove(1, s));

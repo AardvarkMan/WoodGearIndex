@@ -10,7 +10,7 @@ public:
     bool move(int32_t logicalTarget, const Settings& settings);
     bool testMove(int direction, const Settings& settings);
     bool service();
-    void zero();
+    void resetRelative();
     void stop();
     bool moving() const { return active_; }
     int32_t logicalPosition() const { return logicalPosition_; }

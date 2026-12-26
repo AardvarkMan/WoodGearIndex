@@ -7,7 +7,7 @@
 class MainScreen {
 public:
     void begin(Settings& settings, SettingsStore& store, GearIndexer& indexer, MotionController& motion);
-    void update();
+    void update(bool testStopped = false);
     void completed();
 private:
     static void action(lv_event_t* event);
@@ -24,5 +24,6 @@ private:
     lv_obj_t* increment_;
     lv_obj_t* controls_[6];
     double pendingAngle_ = 0;
-    bool fault_ = false;
+    enum class Fault { None, Stopped, SaveFailed, TargetLimit, MotionLimit };
+    Fault fault_ = Fault::None;
 };

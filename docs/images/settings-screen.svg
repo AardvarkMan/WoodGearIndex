@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240" role="img" aria-labelledby="title desc">
   <title id="title">Simulated calibration and settings screen</title>
-  <desc id="desc">Default settings show steps per degree zero, backlash zero, speed 400, acceleration 200, normal direction, test controls and a re-zero warning.</desc>
+  <desc id="desc">Default settings show steps per degree zero, backlash zero, speed 400, acceleration 200, normal direction, test controls and a relative-position reset warning.</desc>
   <rect width="320" height="240" fill="#10151e"/>
   <text x="6" y="17" font-family="Arial, sans-serif" font-size="14" fill="#e8effa">Calibration / Settings</text>
   <g fill="#31577e">
@@ -15,5 +15,5 @@
     <text x="79" y="120">Direction: normal</text><text x="197" y="120">Test -</text><text x="275" y="120">Test +</text>
     <text x="53" y="207">Cancel</text><text x="159" y="207">Save</text><text x="263" y="207">STOP</text>
   </g>
-  <text x="5" y="151" fill="#e8effa" font-family="Arial, sans-serif" font-size="14">Calibration changes require ZERO</text>
+  <text x="5" y="151" fill="#e8effa" font-family="Arial, sans-serif" font-size="14">Calibration resets rel position</text>
 </svg>

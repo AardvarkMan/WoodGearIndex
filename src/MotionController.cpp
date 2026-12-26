@@ -56,7 +56,7 @@ bool MotionController::service() {
     Serial.println("Motion complete");
     return true;
 }
-void MotionController::zero() {
+void MotionController::resetRelative() {
     if (active_) return;
     motor_.setCurrentPosition(0);
     logicalPosition_ = 0;

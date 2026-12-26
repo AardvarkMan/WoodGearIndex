@@ -2,12 +2,11 @@
 #include <math.h>
 #include <limits.h>
 
-void GearIndexer::zero() { angle_ = 0; anchor_ = 0; count_ = 0; increment_ = 0; divisions_ = 0; referenced_ = true; }
+void GearIndexer::resetRelative() { angle_ = 0; anchor_ = 0; count_ = 0; pendingCount_ = 0; increment_ = 0; divisions_ = 0; }
 void GearIndexer::rebase() { anchor_ = angle_; count_ = 0; increment_ = 0; }
 GearIndexer::Readiness GearIndexer::readiness(const Settings& s) const {
     if (!s.valid()) return Readiness::InvalidSettings;
     if (!s.calibrated) return Readiness::NotCalibrated;
-    if (!referenced_) return Readiness::NotReferenced;
     return Readiness::Ready;
 }
 bool GearIndexer::target(const Settings& s, int dir, int32_t& steps, double& angle) {
