@@ -10,6 +10,7 @@ public:
     bool move(int32_t logicalTarget, const Settings& settings);
     bool testMove(int direction, const Settings& settings);
     bool service();
+    void setRelativeOrigin();
     void resetRelative();
     void stop();
     bool moving() const { return active_; }

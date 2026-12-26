@@ -68,7 +68,9 @@ On each boot the physical position is unknown even if calibration is saved. The
 controller uses a fresh, arbitrary relative origin for the session; it does not
 home, measure or verify spindle position. Once calibrated, select Divisions or
 Degrees, edit the value, and tap BACK or FORWARD once. Commands are rejected
-while moving. Settings changes are staged until
+while moving. To start a new process, tap ZERO while stationary to reset the
+displayed index and relative angle without moving or homing the spindle.
+ZERO is not required for indexing and cannot clear a fault. Settings changes are staged until
 Save; Cancel discards them. Enter effective STEP pulses per degree based on actual
 motor/driver/mechanical measurements, not assumed motor parameters. Changing steps
 per degree, backlash, or inversion resets the relative position, without moving
@@ -94,7 +96,8 @@ parameters are stored in NVS on confirmed edits; position never is.
 Backlash is the estimated angular slack converted to pulses on a commanded
 direction reversal. These extra motor pulses do not change logical position. This
 assumes a simple reversible drive with consistent slack and cannot compensate
-unknown load-dependent effects; after a relative reset the initial slack direction is unknown.
+unknown load-dependent effects. ZERO preserves the last commanded direction;
+after a fault or other relative reset the initial slack direction is unknown.
 Start with backlash zero and measure carefully.
 
 STOP immediately ceases software step generation; the relative position becomes

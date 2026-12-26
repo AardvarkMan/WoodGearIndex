@@ -52,6 +52,7 @@ index commands, but cannot independently verify wiring or driver ENABLE.
 | **Index** / **Rel** | Zero-based index in Divisions mode, plus relative angle; Degrees mode shows relative angle only. Angle is normalized to 0–360 degrees and is not an absolute physical position. |
 | **Increment** | The angular change requested per button press. |
 | **BACK** / **FORWARD** | Request one increment in the chosen direction. Locked, uncalibrated, faulted or already-moving controllers cannot accept an indexing move. |
+| **ZERO** | While stationary and without a latched fault, reset the index and relative angle for a new process. It does not move or home the spindle and is not required before indexing. |
 | **ACK** | After inspecting and resolving a displayed fault, acknowledge it and reset the relative counter. This does not home or move the machine. |
 | **Settings** | Open calibration and motion settings. |
 | **STOP** | Stop step generation during motion. The relative position becomes uncertain; this is not a controlled stop or an emergency stop. |
@@ -67,6 +68,11 @@ new index segment at the current position; in Divisions mode the displayed
 zero-based index is relative to that segment. A complete division cycle returns
 to the same angular position after one revolution, not the same unwrapped motor
 step count.
+
+To begin a new process at the current spindle position, tap **ZERO** while
+stationary. This resets the software index and relative angle without moving the
+motor or determining its physical position. It does not clear a fault; inspect
+and resolve the fault, then use **ACK** instead.
 
 ### Request a move
 

@@ -22,7 +22,7 @@ private:
     lv_obj_t* value_;
     lv_obj_t* position_;
     lv_obj_t* increment_;
-    lv_obj_t* controls_[6];
+    lv_obj_t* controls_[7];
     double pendingAngle_ = 0;
     enum class Fault { None, Stopped, SaveFailed, TargetLimit, MotionLimit };
     Fault fault_ = Fault::None;

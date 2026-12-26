@@ -19,6 +19,12 @@ static void click(const char* label) {
     lv_event_t event{text->parent->user_data};
     text->parent->callback(&event);
 }
+static void forceClick(const char* label) {
+    auto* text = findLabel(&mock_screen, label);
+    assert(text && text->parent && text->parent->callback);
+    lv_event_t event{text->parent->user_data};
+    text->parent->callback(&event);
+}
 static bool shown(const char* text) { return findLabel(&mock_screen, text) != nullptr; }
 
 int main() {
@@ -42,9 +48,29 @@ int main() {
     screen.completed();
     assert(gear.angle() == 0 && motor.logicalPosition() == 0);
 
+    s.backlash = 2;
+    click("FORWARD");
+    auto* zero = findLabel(&mock_screen, "ZERO");
+    assert(zero && zero->parent->disabled);
+    forceClick("ZERO");
+    assert(gear.angle() == 0 && motor.moving());
+    assert(motor.service());
+    screen.completed();
+    assert(gear.angle() == 11.25 && gear.index() == 1);
+    int callsBeforeZero = AccelStepper::moveCalls;
+    int runsBeforeZero = AccelStepper::runCalls;
+    click("ZERO");
+    assert(gear.angle() == 0 && gear.index() == 0 && motor.logicalPosition() == 0);
+    assert(shown("Index: 0  Rel: 0.0000 deg"));
+    assert(AccelStepper::moveCalls == callsBeforeZero && AccelStepper::runCalls == runsBeforeZero);
+    click("BACK");
+    assert(AccelStepper::lastTarget == -133);
+    assert(motor.service());
+    screen.completed();
     click("FORWARD");
     assert(motor.service());
     screen.completed();
+    assert(gear.angle() == 0 && motor.logicalPosition() == 0);
     click("Settings");
     click("Direction: normal");
     click("Save");
@@ -71,6 +97,10 @@ int main() {
     assert(shown("Stopped: ACK"));
     auto* settings = findLabel(&mock_screen, "Settings");
     assert(settings && settings->parent->disabled);
+    zero = findLabel(&mock_screen, "ZERO");
+    assert(zero && zero->parent->disabled);
+    forceClick("ZERO");
+    assert(shown("Stopped: ACK"));
     click("ACK");
     assert(shown("Ready") && gear.angle() == 0 && motor.logicalPosition() == 0);
     click("BACK");
@@ -80,6 +110,18 @@ int main() {
     click("ACK");
     assert(shown("Ready"));
 
+    s.degrees = true;
+    s.increment = 0.125;
+    screen.update();
+    click("FORWARD");
+    assert(motor.service());
+    screen.completed();
+    assert(gear.angle() == 0.125);
+    callsBeforeZero = AccelStepper::moveCalls;
+    click("ZERO");
+    assert(gear.angle() == 0 && gear.index() == 0 && shown("Rel: 0.0000 deg"));
+    assert(AccelStepper::moveCalls == callsBeforeZero && s.increment == 0.125);
+    s.degrees = false;
     s.calibrated = false;
     screen.update();
     assert(shown("Not calibrated"));

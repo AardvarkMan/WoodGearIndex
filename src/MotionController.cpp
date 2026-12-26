@@ -56,11 +56,15 @@ bool MotionController::service() {
     Serial.println("Motion complete");
     return true;
 }
-void MotionController::resetRelative() {
+void MotionController::setRelativeOrigin() {
     if (active_) return;
     motor_.setCurrentPosition(0);
     logicalPosition_ = 0;
     offset_ = 0;
+}
+void MotionController::resetRelative() {
+    if (active_) return;
+    setRelativeOrigin();
     direction_ = 0;
 }
 void MotionController::stop() {

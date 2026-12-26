@@ -37,9 +37,10 @@ void MainScreen::begin(Settings& s, SettingsStore& store, GearIndexer& i, Motion
     increment_ = lv_label_create(root); lv_obj_set_pos(increment_, 8, 102);
     controls_[2] = button(root, "BACK", 5, 128, 150, 51, action, 2);
     controls_[3] = button(root, "FORWARD", 165, 128, 150, 51, action, 3);
-    controls_[4] = button(root, "ACK", 5, 187, 95, 44, action, 4);
-    controls_[5] = button(root, "Settings", 106, 187, 104, 44, action, 5);
-    button(root, "STOP", 216, 187, 99, 44, action, 6);
+    controls_[6] = button(root, "ZERO", 5, 187, 72, 44, action, 7);
+    controls_[4] = button(root, "ACK", 83, 187, 72, 44, action, 4);
+    controls_[5] = button(root, "Settings", 161, 187, 81, 44, action, 5);
+    button(root, "STOP", 248, 187, 67, 44, action, 6);
     refresh();
 }
 void MainScreen::save() {
@@ -86,6 +87,9 @@ void MainScreen::action(lv_event_t* e) {
         }
     } else if (id == 5) {
         CalibrationScreen::open(*s.settings_, *s.store_, *s.indexer_, *s.motion_, settingsClosed, &s);
+    } else if (id == 7) {
+        s.motion_->setRelativeOrigin(); s.indexer_->resetRelative();
+        Serial.println("Relative origin reset (not homed)");
     }
     s.refresh();
 }
@@ -130,7 +134,7 @@ void MainScreen::refresh() {
     snprintf(text, sizeof(text), "Increment: %.6g deg",
              s.degrees ? s.increment : s.divisions ? 360.0 / s.divisions : 0.0);
     lv_label_set_text(increment_, text);
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 7; ++i) {
         bool disabled = motion_->moving() || (fault_ != Fault::None && i != 4);
         if (disabled) lv_obj_add_state(controls_[i], LV_STATE_DISABLED);
         else lv_obj_remove_state(controls_[i], LV_STATE_DISABLED);
