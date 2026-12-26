@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240" role="img" aria-labelledby="title desc">
+  <title id="title">Simulated Gear Indexer during motion</title>
+  <desc id="desc">One simulated animation frame: Moving with two dots, red STOP and dimmed conflicting controls.</desc>
+  <rect width="320" height="240" fill="#10151e"/>
+  <g fill="#e8effa" font-family="Arial, sans-serif">
+    <text x="8" y="21" font-size="20" font-weight="bold">Gear Indexer</text>
+    <text x="180" y="20" font-size="14">Moving..</text>
+  </g>
+  <g fill="#283746">
+    <rect x="5" y="33" width="75" height="38" rx="5"/>
+    <rect x="85" y="33" width="60" height="38" rx="5"/>
+    <rect x="5" y="128" width="150" height="51" rx="5"/>
+    <rect x="165" y="128" width="150" height="51" rx="5"/>
+    <rect x="5" y="187" width="95" height="44" rx="5"/>
+    <rect x="106" y="187" width="104" height="44" rx="5"/>
+  </g>
+  <rect x="216" y="187" width="99" height="44" rx="5" fill="#b72d38"/>
+  <g fill="#e8effa" font-family="Arial, sans-serif" font-size="14">
+    <text x="42" y="56" text-anchor="middle">Mode</text>
+    <text x="115" y="56" text-anchor="middle">Edit</text>
+    <text x="155" y="56">Divisions: 32</text>
+    <text x="8" y="92">Index: 0  Rel: 0.0000 deg</text>
+    <text x="8" y="115">Increment: 11.25 deg</text>
+    <text x="80" y="158" text-anchor="middle">BACK</text>
+    <text x="240" y="158" text-anchor="middle">FORWARD</text>
+    <text x="52.5" y="214" text-anchor="middle">ZERO</text>
+    <text x="158" y="214" text-anchor="middle">Settings</text>
+    <text x="265.5" y="214" text-anchor="middle">STOP</text>
+  </g>
+</svg>

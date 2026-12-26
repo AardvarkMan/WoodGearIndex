@@ -2,7 +2,7 @@
 #include <Preferences.h>
 bool SettingsStore::load(Settings& s) {
     Preferences p;
-    if (!p.begin("gear-index", true)) return false;
+    if (!p.begin("gear-index", true)) { needsSave_ = true; return false; }
     Settings v;
     v.stepsPerDegree = p.getDouble("stepsDeg", 0);
     v.backlash = p.getDouble("backlash", 0);
@@ -14,15 +14,15 @@ bool SettingsStore::load(Settings& s) {
     v.degrees = p.getBool("degrees", false);
     v.calibrated = p.getBool("calibrated", false);
     p.end();
-    if (!v.valid()) { s = Settings{}; return false; }
+    if (!v.valid()) { s = Settings{}; needsSave_ = true; return false; }
     s = v;
     return true;
 }
 
 bool SettingsStore::save(const Settings& s) {
-    if (!s.valid()) return false;
+    if (!s.valid()) { needsSave_ = true; return false; }
     Preferences p;
-    if (!p.begin("gear-index", false)) return false;
+    if (!p.begin("gear-index", false)) { needsSave_ = true; return false; }
     bool ok = p.putBool("calibrated", false) &&
         p.putDouble("stepsDeg", s.stepsPerDegree) &&
         p.putDouble("backlash", s.backlash) &&
@@ -34,5 +34,6 @@ bool SettingsStore::save(const Settings& s) {
         p.putBool("degrees", s.degrees) &&
         p.putBool("calibrated", s.calibrated);
     p.end();
+    needsSave_ = !ok;
     return ok;
 }

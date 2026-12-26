@@ -53,9 +53,8 @@ index commands, but cannot independently verify wiring or driver ENABLE.
 | **Increment** | The angular change requested per button press. |
 | **BACK** / **FORWARD** | Request one increment in the chosen direction. Locked, uncalibrated, faulted or already-moving controllers cannot accept an indexing move. |
 | **ZERO** | While stationary and without a latched fault, reset the index and relative angle for a new process. It does not move or home the spindle and is not required before indexing. |
-| **ACK** | After inspecting and resolving a displayed fault, acknowledge it and reset the relative counter. This does not home or move the machine. |
 | **Settings** | Open calibration and motion settings. |
-| **STOP** | Stop step generation during motion. The relative position becomes uncertain; this is not a controlled stop or an emergency stop. |
+| **STOP** | Stop step generation and reset relative position if moving; also acknowledge displayed faults. A fresh command is needed to move again. This is not a controlled stop or an emergency stop. |
 
 ### Select a division or angle
 
@@ -72,7 +71,7 @@ step count.
 To begin a new process at the current spindle position, tap **ZERO** while
 stationary. This resets the software index and relative angle without moving the
 motor or determining its physical position. It does not clear a fault; inspect
-and resolve the fault, then use **ACK** instead.
+and resolve the fault, then use **STOP** instead.
 
 ### Request a move
 
@@ -83,10 +82,17 @@ the next command. Conflicting controls are disabled during a move. The displayed
 position changes after commanded step output completes; it is not feedback from
 the spindle.
 
-If software **STOP** is used during a move, inspect the machine, resolve the
-cause before any further operation. **ACK** clears the software fault indication
-and starts a new relative counter; it does not repair hardware or confirm that
-a fault has been resolved.
+![Simulated main screen during motion with a red STOP button](images/moving-screen.svg)
+
+*Simulated animation frame, not evidence of physical rotation.* During a move,
+the dots after **Moving** cycle and **STOP** turns red while remaining available.
+Settings test moves similarly animate their message and show a red **STOP**.
+Both return to their normal appearance when motion stops.
+
+If software **STOP** is used during a move, the relative counter resets and the
+move does not resume automatically. Inspect the machine and resolve the cause
+before any further operation. **STOP** also clears a displayed fault indication;
+it does not repair hardware or confirm that a fault has been resolved.
 
 ## Numeric keypad
 
@@ -151,16 +157,17 @@ but position is not.
 | **Not calibrated** | Enter a valid measured steps/degree value and save. This may be hidden by the higher-priority wiring-locked status. |
 | **Ready** | Software prerequisites are met; this is not confirmation of physical position or machine safety. |
 | **Moving** | A move is being serviced; wait for completion. |
-| **Stopped: ACK** | Software STOP interrupted a move. Inspect and resolve the cause before acknowledging. |
-| **Save failed** | Settings could not be saved. Check storage before acknowledging. |
+| **Save failed** | Settings could not be saved. Press STOP to clear the fault, then resolve the storage issue and save settings successfully. |
+| **Save required** | Settings could not be loaded or saved, or no saved settings exist yet. Motion and settings tests remain blocked until settings are saved successfully. |
 | **Target limit** | The requested angle or absolute step target exceeds numerical limits. |
 | **Motion limit** | The requested motor target or distance cannot be represented safely. |
 
 Only one status is shown at a time: **Moving**, then the latched fault reason,
 then **Wiring locked**, **Invalid settings**, **Not calibrated**, and **Ready**.
 A move requested before calibration or with a locked build leaves the prerequisite
-status visible. A latched fault still requires investigation; **ACK** clears it
-and resets the relative counter but does not remove the lock.
+status visible. A latched fault still requires investigation; **STOP** clears
+the indication but does not remove the lock, repair settings, or bypass numerical
+limits. Pressing STOP while stationary does not reset the relative position.
 
 The system is open-loop: missed steps, slipping couplings, loss of driver power,
 and an external emergency stop can make the displayed position wrong. An

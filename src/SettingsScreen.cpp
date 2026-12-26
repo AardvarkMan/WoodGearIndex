@@ -9,18 +9,19 @@ Settings draft;
 SettingsStore* storage;
 GearIndexer* indexer;
 MotionController* motion;
-void (*closeCallback)(void*, bool);
+void (*closeCallback)(void*);
 void* closeContext;
-bool testStopped;
 lv_obj_t* panel;
 lv_obj_t* labels[5];
 lv_obj_t* controls[9];
 lv_obj_t* warning;
+lv_obj_t* stopControl;
 lv_obj_t* addButton(const char* text, int x, int y, int w, int h, int id, lv_event_cb_t callback) {
     lv_obj_t* b = lv_button_create(panel);
     lv_obj_set_pos(b, x, y); lv_obj_set_size(b, w, h);
     lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, reinterpret_cast<void*>(id));
     if (id >= 0 && id < 9) controls[id] = b;
+    if (id == 9) stopControl = b;
     lv_obj_t* l = lv_label_create(b); lv_label_set_text(l, text); lv_obj_center(l);
     return l;
 }
@@ -29,12 +30,19 @@ void setMoving(bool moving) {
         if (moving) lv_obj_add_state(control, LV_STATE_DISABLED);
         else lv_obj_remove_state(control, LV_STATE_DISABLED);
     }
+    if (moving) {
+        lv_obj_set_style_bg_color(stopControl, lv_color_hex(0xb72d38), 0);
+        lv_obj_set_style_bg_color(stopControl, lv_color_hex(0x8e222c), LV_STATE_PRESSED);
+    } else {
+        lv_obj_remove_local_style_prop(stopControl, LV_STYLE_BG_COLOR, 0);
+        lv_obj_remove_local_style_prop(stopControl, LV_STYLE_BG_COLOR, LV_STATE_PRESSED);
+    }
 }
 }
 void SettingsScreen::open(Settings& settings, SettingsStore& store, GearIndexer& gear,
-                          MotionController& controller, void (*closed)(void*, bool), void* context) {
+                          MotionController& controller, void (*closed)(void*), void* context) {
     live = &settings; draft = settings; storage = &store; indexer = &gear; motion = &controller;
-    closeCallback = closed; closeContext = context; testStopped = false;
+    closeCallback = closed; closeContext = context;
     panel = lv_obj_create(lv_screen_active());
     lv_obj_set_size(panel, 320, 240); lv_obj_center(panel);
     lv_obj_set_style_pad_all(panel, 2, 0);
@@ -71,10 +79,10 @@ void SettingsScreen::event(lv_event_t* e) {
             motion->stop();
             motion->resetRelative();
             indexer->resetRelative();
-            testStopped = true;
-            lv_label_set_text(warning, "Stopped; exit and ACK");
+            lv_label_set_text(warning, "Stopped; rel position reset");
             setMoving(false);
-        }
+        } else lv_label_set_text(warning, storage->requiresSave() ?
+                                 "Save settings first" : "Calibration resets rel position");
         return;
     }
     if (motion->moving()) return;
@@ -83,10 +91,10 @@ void SettingsScreen::event(lv_event_t* e) {
     if (id == 2) NumericKeypad::open("Speed steps/s", draft.speed, false, 1, 1000, edited, reinterpret_cast<void*>(2));
     if (id == 3) NumericKeypad::open("Accel steps/s2", draft.acceleration, false, 1, 10000, edited, reinterpret_cast<void*>(3));
     if (id == 4) { draft.invert = !draft.invert; refresh(); }
-    if (id == 5) { lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext, testStopped); }
+    if (id == 5) { lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext); }
     if (id == 7 || id == 8) {
-        if (testStopped) {
-            lv_label_set_text(warning, "Stopped; exit and ACK");
+        if (storage->requiresSave()) {
+            lv_label_set_text(warning, "Save settings first");
             return;
         }
         if (motion->testMove(id == 7 ? -1 : 1, draft)) {
@@ -97,8 +105,12 @@ void SettingsScreen::event(lv_event_t* e) {
     if (id == 6) {
         if (motion->moving()) return;
         draft.calibrated = draft.stepsPerDegree >= 0.001;
-        if (!draft.valid() || !storage->save(draft)) {
-            lv_label_set_text(warning, "Invalid values or storage failure");
+        if (!draft.valid()) {
+            lv_label_set_text(warning, "Invalid values");
+            return;
+        }
+        if (!storage->save(draft)) {
+            lv_label_set_text(warning, "Save failed; save required");
             Serial.println("FAULT: settings save failed");
             return;
         }
@@ -107,7 +119,7 @@ void SettingsScreen::event(lv_event_t* e) {
                        draft.calibrated != live->calibrated;
         *live = draft;
         if (changed) { motion->resetRelative(); indexer->resetRelative(); }
-        lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext, testStopped);
+        lv_obj_delete(panel); panel = nullptr; closeCallback(closeContext);
         Serial.println("Settings saved");
     }
 }
@@ -120,6 +132,13 @@ bool SettingsScreen::motionComplete() {
         return true;
     }
     return false;
+}
+void SettingsScreen::animate(unsigned phase) {
+    if (!panel || !motion->moving()) return;
+    static const char* const frames[] = {
+        "Testing 50 pulses", "Testing 50 pulses.", "Testing 50 pulses..", "Testing 50 pulses..."
+    };
+    lv_label_set_text(warning, frames[phase % 4]);
 }
 void SettingsScreen::edited(double value, void* context) {
     int id = static_cast<int>(reinterpret_cast<intptr_t>(context));

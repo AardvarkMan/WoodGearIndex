@@ -18,9 +18,19 @@ int main() {
     Preferences::data["stepsDeg"] = std::numeric_limits<double>::quiet_NaN();
     assert(!store.load(loaded));
     assert(!loaded.calibrated && loaded.stepsPerDegree == 0);
+    assert(store.requiresSave());
     s.increment = 0;
     assert(!store.save(s));
+    assert(store.requiresSave());
+    s.increment = 1;
+    assert(store.save(s));
+    assert(!store.requiresSave());
     Preferences::fail = true;
     assert(!store.load(loaded));
+    assert(store.requiresSave());
     assert(!store.save(Settings{}));
+    assert(store.requiresSave());
+    Preferences::fail = false;
+    assert(store.save(s));
+    assert(!store.requiresSave());
 }

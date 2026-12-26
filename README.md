@@ -74,7 +74,8 @@ On each boot the physical position is unknown even if calibration is saved. The
 controller uses a fresh, arbitrary relative origin for the session; it does not
 home, measure or verify spindle position. Once calibrated, select Divisions or
 Degrees, edit the value, and tap BACK or FORWARD once. Commands are rejected
-while moving. To start a new process, tap ZERO while stationary to reset the
+while moving. The Moving indicator animates and STOP turns red during motion,
+including settings tests. To start a new process, tap ZERO while stationary to reset the
 displayed index and relative angle without moving or homing the spindle.
 ZERO is not required for indexing and cannot clear a fault. Settings changes are staged until
 Save; Cancel discards them. Enter effective STEP pulses per degree based on actual
@@ -107,11 +108,14 @@ after a fault or other relative reset the initial slack direction is unknown.
 Start with backlash zero and measure carefully.
 
 STOP immediately ceases software step generation; the relative position becomes
-uncertain. It is not a controlled deceleration and is **not an emergency stop**.
+unknown, so its counter is reset. It is not a controlled deceleration and is
+**not an emergency stop**. A stopped move never resumes automatically.
 Disconnect and independently disable motion hardware using a safety-rated physical
-emergency stop designed for the machine. After inspection and resolving the cause,
-press ACK to acknowledge a software fault and reset the relative position.
-ACK does not home or confirm the physical position.
+emergency stop designed for the machine. STOP also acknowledges displayed software
+faults, but does not fix them or home the machine. Invalid calibration, wiring lock,
+and unsafe numerical targets remain blocked. After a settings load or save
+failure, motion and settings tests remain blocked until settings are saved
+successfully. A first boot with no saved settings may also require an initial save.
 
 ## Safe first power-up
 

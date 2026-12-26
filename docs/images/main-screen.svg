@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240" role="img" aria-labelledby="title desc">
   <title id="title">Simulated Gear Indexer main screen</title>
-  <desc id="desc">The main screen shows Divisions 32, relative index zero, increment 11.25 degrees and wiring locked, with mode, edit, motion, zero, acknowledge, settings and stop controls.</desc>
+  <desc id="desc">The main screen shows Divisions 32, relative index zero, increment 11.25 degrees and wiring locked, with mode, edit, motion, zero, settings and stop controls.</desc>
   <rect width="320" height="240" fill="#10151e"/>
   <g fill="#e8effa" font-family="Arial, sans-serif">
     <text x="8" y="21" font-size="20" font-weight="bold">Gear Indexer</text>
@@ -11,10 +11,9 @@
     <rect x="85" y="33" width="60" height="38" rx="5"/>
     <rect x="5" y="128" width="150" height="51" rx="5"/>
     <rect x="165" y="128" width="150" height="51" rx="5"/>
-    <rect x="5" y="187" width="72" height="44" rx="5"/>
-    <rect x="83" y="187" width="72" height="44" rx="5"/>
-    <rect x="161" y="187" width="81" height="44" rx="5"/>
-    <rect x="248" y="187" width="67" height="44" rx="5"/>
+    <rect x="5" y="187" width="95" height="44" rx="5"/>
+    <rect x="106" y="187" width="104" height="44" rx="5"/>
+    <rect x="216" y="187" width="99" height="44" rx="5"/>
   </g>
   <g fill="#e8effa" font-family="Arial, sans-serif" font-size="14">
     <text x="42" y="56" text-anchor="middle">Mode</text>
@@ -24,9 +23,8 @@
     <text x="8" y="115">Increment: 11.25 deg</text>
     <text x="80" y="158" text-anchor="middle">BACK</text>
     <text x="240" y="158" text-anchor="middle">FORWARD</text>
-    <text x="41" y="214" text-anchor="middle">ZERO</text>
-    <text x="119" y="214" text-anchor="middle">ACK</text>
-    <text x="201.5" y="214" text-anchor="middle">Settings</text>
-    <text x="281.5" y="214" text-anchor="middle">STOP</text>
+    <text x="52.5" y="214" text-anchor="middle">ZERO</text>
+    <text x="158" y="214" text-anchor="middle">Settings</text>
+    <text x="265.5" y="214" text-anchor="middle">STOP</text>
   </g>
 </svg>

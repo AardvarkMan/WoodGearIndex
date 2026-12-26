@@ -18,4 +18,7 @@ class SettingsStore {
 public:
     bool load(Settings& settings);
     bool save(const Settings& settings);
+    bool requiresSave() const { return needsSave_; }
+private:
+    bool needsSave_ = false;
 };

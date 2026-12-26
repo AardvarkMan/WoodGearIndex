@@ -18,7 +18,7 @@ lv_obj_t* button(lv_obj_t* parent, const char* text, int x, int y, int w, int h,
     lv_obj_center(label);
     return b;
 }
-void settingsClosed(void* p, bool stopped) { static_cast<MainScreen*>(p)->update(stopped); }
+void settingsClosed(void* p) { static_cast<MainScreen*>(p)->update(); }
 }
 void MainScreen::begin(Settings& s, SettingsStore& store, GearIndexer& i, MotionController& m) {
     screen = this; settings_ = &s; store_ = &store; indexer_ = &i; motion_ = &m;
@@ -37,10 +37,11 @@ void MainScreen::begin(Settings& s, SettingsStore& store, GearIndexer& i, Motion
     increment_ = lv_label_create(root); lv_obj_set_pos(increment_, 8, 102);
     controls_[2] = button(root, "BACK", 5, 128, 150, 51, action, 2);
     controls_[3] = button(root, "FORWARD", 165, 128, 150, 51, action, 3);
-    controls_[6] = button(root, "ZERO", 5, 187, 72, 44, action, 7);
-    controls_[4] = button(root, "ACK", 83, 187, 72, 44, action, 4);
-    controls_[5] = button(root, "Settings", 161, 187, 81, 44, action, 5);
-    button(root, "STOP", 248, 187, 67, 44, action, 6);
+    controls_[4] = button(root, "ZERO", 5, 187, 95, 44, action, 7);
+    controls_[5] = button(root, "Settings", 106, 187, 104, 44, action, 5);
+    stop_ = button(root, "STOP", 216, 187, 99, 44, action, 6);
+    if (!lv_timer_create(animationTick, 300, this))
+        Serial.println("FAULT: moving animation unavailable");
     refresh();
 }
 void MainScreen::save() {
@@ -51,12 +52,14 @@ void MainScreen::action(lv_event_t* e) {
     MainScreen& s = *screen;
     if (id == 6) {
         if (s.motion_->moving()) {
-            s.motion_->stop(); s.fault_ = Fault::Stopped;
-            Serial.println("FAULT: software stop; relative position uncertain");
+            s.motion_->stop(); s.motion_->resetRelative(); s.indexer_->resetRelative();
+            Serial.println("Software stop; relative position reset (not homed)");
         }
+        if (s.fault_ != Fault::None) Serial.println("Fault acknowledged by STOP");
+        s.fault_ = Fault::None;
     } else if (s.motion_->moving()) return;
-    else if (s.fault_ != Fault::None && id != 4) {
-        Serial.println("Action rejected: inspect and acknowledge fault");
+    else if (s.fault_ != Fault::None) {
+        Serial.println("Action rejected: inspect fault and press STOP");
         return;
     }
     else if (id == 0) { s.settings_->degrees = !s.settings_->degrees; s.indexer_->rebase(); s.save(); }
@@ -66,9 +69,9 @@ void MainScreen::action(lv_event_t* e) {
                             !st.degrees, st.degrees ? 0.000001 : 1,
                             st.degrees ? 360 : 1000000, edited, &s);
     } else if (id == 2 || id == 3) {
-        if (s.fault_ == Fault::None && (!BOARD_WIRING_VERIFIED ||
-                          s.indexer_->readiness(*s.settings_) != GearIndexer::Readiness::Ready)) {
-            Serial.println("Move rejected: check wiring, calibration or settings");
+        if (s.store_->requiresSave() || !BOARD_WIRING_VERIFIED ||
+                          s.indexer_->readiness(*s.settings_) != GearIndexer::Readiness::Ready) {
+            Serial.println("Move rejected: check storage, wiring, calibration or settings");
             s.refresh();
             return;
         }
@@ -79,11 +82,6 @@ void MainScreen::action(lv_event_t* e) {
         } else if (!s.motion_->move(target, *s.settings_)) {
             s.fault_ = Fault::MotionLimit;
             Serial.println("FAULT: motion target or distance exceeds limits");
-        }
-    } else if (id == 4) {
-        if (s.fault_ != Fault::None) {
-            s.motion_->resetRelative(); s.indexer_->resetRelative(); s.fault_ = Fault::None;
-            Serial.println("Fault acknowledged; relative position reset");
         }
     } else if (id == 5) {
         CalibrationScreen::open(*s.settings_, *s.store_, *s.indexer_, *s.motion_, settingsClosed, &s);
@@ -104,19 +102,25 @@ void MainScreen::completed() {
     if (!SettingsScreen::motionComplete()) indexer_->complete(pendingAngle_);
     refresh();
 }
-void MainScreen::update(bool testStopped) {
-    if (testStopped) fault_ = Fault::Stopped;
-    refresh();
+void MainScreen::update() { refresh(); }
+void MainScreen::animationTick(lv_timer_t* timer) {
+    auto& s = *static_cast<MainScreen*>(lv_timer_get_user_data(timer));
+    if (!s.motion_->moving()) { s.animationPhase_ = 0; return; }
+    s.animationPhase_ = (s.animationPhase_ + 1) % 4;
+    static const char* const frames[] = {"Moving", "Moving.", "Moving..", "Moving..."};
+    lv_label_set_text(s.status_, frames[s.animationPhase_]);
+    SettingsScreen::animate(s.animationPhase_);
 }
 void MainScreen::refresh() {
     const Settings& s = *settings_;
+    if (!motion_->moving()) animationPhase_ = 0;
     GearIndexer::Readiness readiness = indexer_->readiness(s);
-    const char* faultStatus = fault_ == Fault::Stopped ? "Stopped: ACK" :
-        fault_ == Fault::SaveFailed ? "Save failed" :
+    const char* faultStatus = fault_ == Fault::SaveFailed ? "Save failed" :
         fault_ == Fault::TargetLimit ? "Target limit" :
         fault_ == Fault::MotionLimit ? "Motion limit" : "";
     const char* status = motion_->moving() ? "Moving" :
         fault_ != Fault::None ? faultStatus : !BOARD_WIRING_VERIFIED ? "Wiring locked" :
+        store_->requiresSave() ? "Save required" :
         readiness == GearIndexer::Readiness::InvalidSettings ? "Invalid settings" :
         readiness == GearIndexer::Readiness::NotCalibrated ? "Not calibrated" : "Ready";
     lv_label_set_text(status_, status);
@@ -134,8 +138,15 @@ void MainScreen::refresh() {
     snprintf(text, sizeof(text), "Increment: %.6g deg",
              s.degrees ? s.increment : s.divisions ? 360.0 / s.divisions : 0.0);
     lv_label_set_text(increment_, text);
-    for (int i = 0; i < 7; ++i) {
-        bool disabled = motion_->moving() || (fault_ != Fault::None && i != 4);
+    if (motion_->moving()) {
+        lv_obj_set_style_bg_color(stop_, lv_color_hex(0xb72d38), 0);
+        lv_obj_set_style_bg_color(stop_, lv_color_hex(0x8e222c), LV_STATE_PRESSED);
+    } else {
+        lv_obj_remove_local_style_prop(stop_, LV_STYLE_BG_COLOR, 0);
+        lv_obj_remove_local_style_prop(stop_, LV_STYLE_BG_COLOR, LV_STATE_PRESSED);
+    }
+    for (int i = 0; i < 6; ++i) {
+        bool disabled = motion_->moving() || fault_ != Fault::None;
         if (disabled) lv_obj_add_state(controls_[i], LV_STATE_DISABLED);
         else lv_obj_remove_state(controls_[i], LV_STATE_DISABLED);
     }
