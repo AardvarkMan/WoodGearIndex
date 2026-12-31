@@ -5,6 +5,9 @@
 See [the CYD tabletop enclosure](enclosure/README.md) for the parametric
 OpenSCAD design, printing instructions and dimensional assumptions.
 
+For a downloadable ST7789 factory image and browser installation instructions,
+see [ESPHome Web deployment](docs/user-guide.md#install-with-esphome-web).
+
 ESP32-2432S028R touchscreen dividing-head controller. This is open-loop software:
 it cannot detect missed steps, coupling slip, a disconnected driver, or an emergency
 stop. **Not hardware validated. Do not connect a machine until the board revision,
@@ -18,6 +21,15 @@ Install PlatformIO Core or the VS Code PlatformIO extension. Run `pio run` and
 and platform are pinned in `platformio.ini`. Display is landscape 320x240; touch
 raw endpoints are in `src/DisplayTouch.cpp`. Adjust these for the physical panel;
 check all four corners with motor power disconnected.
+
+To build the ESPHome Web factory image locally, run
+`pio run -e cyd-st7789 -t factory`. The output is
+`.pio/build/cyd-st7789/gear-indexer-cyd-st7789.factory.bin`. This merges the
+bootloader, partition table, boot app and application for installation at
+offset `0x0`; the ordinary `firmware.bin` is not a factory image. The target
+uses the `esp32dev` 4 MB, DIO, 40 MHz flash configuration in this project.
+The [ST7789 wiring and safety limitations](#corrupted-display-or-uncertain-panel)
+apply. The image is Arduino firmware, not an ESPHome device or an OTA update.
 
 ### Corrupted display or uncertain panel
 
