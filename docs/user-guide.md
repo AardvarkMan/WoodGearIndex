@@ -1,13 +1,14 @@
 # Gear Indexer user guide
 
-[Getting started](#getting-started) · [Main screen](#main-screen) ·
+[Install](#install-with-esphome-web) · [Getting started](#getting-started) · [Main screen](#main-screen) ·
 [Keypad](#numeric-keypad) · [Settings and calibration](#settings-and-calibration) ·
 [Status](#status-and-troubleshooting)
 
 > **Safety:** The `cyd-st7789` application enables STEP/DIR for the requested
 > motor test; the `cyd` application and diagnostics remain locked. The user
-> reports checking wiring and voltages, but motor operation, pulse timing, the
-> mechanical system and independent emergency-stop circuit remain unverified.
+> reports checking wiring and voltages and has observed motor control, but
+> pulse timing, the mechanical system and the complete independent emergency-stop
+> circuit remain unverified.
 > Do not operate a machine until a qualified person has
 > assessed and verified the complete installation. The software STOP is **not**
 > an emergency stop; a physical emergency stop must independently disable motion
@@ -15,9 +16,51 @@
 > For an actual A4988, ENABLE is active-low and must be managed externally.
 > See [Wiring and safety](../WIRING.md).
 
-The images below are **simulated illustrations**, not photographs or evidence of
-hardware operation. Their values and appearance are examples; actual text size,
-colors and position may vary.
+The generated screen images below are **simulated illustrations**, not device
+screenshots or evidence of hardware operation. They are rendered from the
+corresponding SVG artwork in `docs/images`; actual text size, colors and position
+may vary.
+
+## Install with ESPHome Web
+
+The [GitHub Releases page](https://github.com/AardvarkMan/WoodGearIndex/releases)
+provides a `gear-indexer-cyd-st7789.factory.bin` asset when a release is
+available. This is an Arduino firmware image, not ESPHome firmware: ESPHome
+Wi-Fi provisioning and Home Assistant features are not included.
+
+**Before connecting USB or resetting:** disconnect motor power and independently
+disable the driver with the external hardware safety chain. STEP/DIR can have
+uncontrolled levels during reset. Software STOP does not disable torque and is
+not an emergency stop. Keep the driver disabled through installation and restart.
+This image enables STEP on GPIO27 and DIR on GPIO22; use it only after confirming
+the exact board, ST7789 display and wiring. It is not suitable for an unverified
+CYD revision merely because it has the same name.
+
+**The current ESPHome Web local-file installer erases flash**, including saved
+calibration and settings. Record settings before installing and reconfigure them
+afterward; position is never restored. Other tools or future installer versions
+may behave differently.
+
+1. Download the factory `.bin` from the release and verify its SHA-256 against
+   the published checksum. Do not select the application-only `firmware.bin`.
+2. With the driver independently disabled, connect the CYD by a data-capable USB
+   cable. Open [ESPHome Web](https://web.esphome.io/) in a browser supporting
+   Web Serial, such as a current desktop Chrome or Edge.
+3. Select **Connect**, choose the CYD serial port, and select the **Install**
+   upload icon on the connected ESP device card. Do not select **Prepare for
+   first use**, which installs different ESPHome firmware.
+4. Choose `gear-indexer-cyd-st7789.factory.bin` and select **Install**. The
+   installer writes the merged image at offset `0x0` and erases flash. Wait for
+   completion and leave the driver disabled as the controller restarts.
+5. Confirm the display and touch work, then re-enter and save the actual
+   calibration and settings. Verify the complete safety chain and installation
+   before enabling motion.
+
+To produce the image locally instead, install PlatformIO and run
+`pio run -e cyd-st7789 -t factory` from the repository root. The factory file is
+created under `.pio/build/cyd-st7789/`. The underlying flash layout and merge
+approach follow [ESP Web Tools' firmware preparation documentation](https://esphome.github.io/esp-web-tools/#preparing-your-firmware).
+This browser installation procedure has not been tested on physical hardware.
 
 ## Getting started
 
@@ -34,13 +77,14 @@ colors and position may vary.
    position; it does not home or determine the physical spindle position.
 
 The following describes the intended interface after the installation and safety
-system are independently verified. **Motor operation has not been hardware-tested.**
+system are independently verified. A user has reported motor control, but the
+complete machine and its safety system have not been independently validated.
 The enabled ST7789 build can produce STEP pulses following explicit test or
 index commands, but cannot independently verify wiring or driver ENABLE.
 
 ## Main screen
 
-![Simulated main screen showing 32 divisions and the wiring-locked status](images/main-screen.svg)
+![Simulated main screen showing 32 divisions and the wiring-locked status](images/main-screen.png)
 
 *Simulated main screen; the example shows a locked build, not the enabled ST7789 build.*
 
@@ -82,7 +126,7 @@ the next command. Conflicting controls are disabled during a move. The displayed
 position changes after commanded step output completes; it is not feedback from
 the spindle.
 
-![Simulated main screen during motion with a red STOP button](images/moving-screen.svg)
+![Simulated main screen during motion with a red STOP button](images/moving-screen.png)
 
 *Simulated animation frame, not evidence of physical rotation.* During a move,
 the dots after **Moving** cycle and **STOP** turns red while remaining available.
@@ -96,7 +140,7 @@ it does not repair hardware or confirm that a fault has been resolved.
 
 ## Numeric keypad
 
-![Simulated decimal numeric keypad with a prefilled degree value](images/keypad.svg)
+![Simulated decimal numeric keypad with a prefilled degree value](images/keypad.png)
 
 *Simulated keypad in Degrees mode. The decimal key is blank for integer divisions.*
 
@@ -119,7 +163,7 @@ edits remain **drafts** until the screen's **Save** button is pressed.
 
 ## Settings and calibration
 
-![Simulated calibration and settings screen with default values](images/settings-screen.svg)
+![Simulated calibration and settings screen with default values](images/settings-screen.png)
 
 *Simulated settings screen with example default values. Test motion is enabled in the ST7789 application.*
 
